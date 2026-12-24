@@ -1,6 +1,6 @@
 // Cotações acompanhadas no painel. Os dados do CEPEA são CC BY-NC 4.0:
-// exigem citar a fonte, que aparece junto de cada cotação. A vaca gorda não tem
-// indicador do CEPEA: vem do Indicador da Vaca (Datagro), praça São Paulo. O
+// exigem citar a fonte, que aparece junto de cada cotação. A novilha gorda não tem
+// indicador do CEPEA: vem do Indicador da Novilha (Datagro), praça São Paulo. O
 // maracujá azedo vem da Ceagesp (tipo 4A), publicado pelo Notícias Agrícolas.
 
 export type Produto = {
@@ -21,11 +21,11 @@ export const PRODUTOS = {
     casas: 2,
     automatica: true,
   },
-  VACA_GORDA: {
-    nome: "Vaca gorda (SP)",
+  NOVILHA_GORDA: {
+    nome: "Novilha gorda (SP)",
     unidade: "R$/@",
     fonte: "Datagro, via Notícias Agrícolas",
-    url: "https://www.noticiasagricolas.com.br/cotacoes/boi-gordo/indicador-da-vaca",
+    url: "https://www.noticiasagricolas.com.br/cotacoes/boi-gordo/indicador-da-novilha",
     casas: 2,
     automatica: true,
   },

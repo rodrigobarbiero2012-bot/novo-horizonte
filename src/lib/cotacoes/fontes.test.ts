@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lerIndicadorNoticias, lerIndicadorVaca, lerMaracujaCeasa, lerPtax, lerTabelaCepea } from "./fontes";
+import { lerIndicadorDatagro, lerIndicadorNoticias, lerMaracujaCeasa, lerPtax, lerTabelaCepea } from "./fontes";
 
 // Trecho no formato real da página do CEPEA (indicador principal + uma segunda tabela que deve ser ignorada).
 const HTML_CEPEA = `
@@ -74,7 +74,7 @@ describe("lerPtax", () => {
   });
 });
 
-// Trecho no formato real da página "Indicador da Vaca" (Notícias Agrícolas / Datagro): um bloco por dia.
+// Trecho no formato real das páginas "Indicador da Novilha/da Vaca" (Notícias Agrícolas / Datagro): um bloco por dia.
 const bloco = (data: string, sp: string) => `
 <div class="cotacao"><div class="info"><div class="text-infos"><div class="title-descricao">
   <div class="fechamento">Fechamento: ${data}</div>
@@ -92,16 +92,16 @@ const bloco = (data: string, sp: string) => `
   </tbody>
 </table></div></div>`;
 
-describe("lerIndicadorVaca", () => {
+describe("lerIndicadorDatagro", () => {
   it("lê o valor de São Paulo em cada dia publicado", () => {
-    expect(lerIndicadorVaca(bloco("15/10/2026", "352,59") + bloco("14/10/2026", "1.347,30"))).toEqual([
+    expect(lerIndicadorDatagro(bloco("15/10/2026", "352,59") + bloco("14/10/2026", "1.347,30"))).toEqual([
       { data: "2026-10-15", valor: 352.59 },
       { data: "2026-10-14", valor: 1347.3 },
     ]);
   });
   it("lê outro estado quando pedido e acusa layout desconhecido", () => {
-    expect(lerIndicadorVaca(bloco("15/10/2026", "352,59"), "Goiás")).toEqual([{ data: "2026-10-15", valor: 349.93 }]);
-    expect(() => lerIndicadorVaca("<html></html>")).toThrow(/Indicador da Vaca/);
+    expect(lerIndicadorDatagro(bloco("15/10/2026", "352,59"), "Goiás")).toEqual([{ data: "2026-10-15", valor: 349.93 }]);
+    expect(() => lerIndicadorDatagro("<html></html>")).toThrow(/Indicador da Novilha/);
   });
 });
 

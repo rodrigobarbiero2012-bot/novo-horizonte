@@ -1,10 +1,10 @@
 import { prisma } from "../db";
-import { buscarCafeArabica, buscarCdiMensal, buscarDolarPtax, buscarMaracuja, buscarVacaGorda, type PontoCotacao } from "./fontes";
+import { buscarCafeArabica, buscarCdiMensal, buscarDolarPtax, buscarMaracuja, buscarNovilhaGorda, type PontoCotacao } from "./fontes";
 import { PRODUTOS, type ChaveProduto } from "./produtos";
 
 const FONTES: Partial<Record<ChaveProduto, () => Promise<PontoCotacao[]>>> = {
   CAFE_ARABICA: () => buscarCafeArabica(PRODUTOS.CAFE_ARABICA.url, "https://www.cepea.org.br/br/indicador/cafe.aspx"),
-  VACA_GORDA: () => buscarVacaGorda(PRODUTOS.VACA_GORDA.url),
+  NOVILHA_GORDA: () => buscarNovilhaGorda(PRODUTOS.NOVILHA_GORDA.url),
   MARACUJA: () => buscarMaracuja(PRODUTOS.MARACUJA.url),
   DOLAR: () => buscarDolarPtax(),
 };

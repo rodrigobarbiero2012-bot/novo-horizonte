@@ -79,11 +79,12 @@ export async function buscarCafeArabica(urlNoticias: string, urlCepea: string): 
 }
 
 /**
- * "Indicador da Vaca" (Datagro) publicado pelo Notícias Agrícolas: a página traz
- * vários dias, cada um num bloco "Fechamento: dd/mm/aaaa" seguido de uma tabela
- * Estado | R$/@ | Variação | US$/@. Devolve o valor do estado pedido em cada dia.
+ * Indicadores Datagro (da Novilha, da Vaca, do Boi) publicados pelo Notícias
+ * Agrícolas: a página traz vários dias, cada um num bloco "Fechamento: dd/mm/aaaa"
+ * seguido de uma tabela Estado | R$/@ | Variação | US$/@. Devolve o valor do
+ * estado pedido em cada dia.
  */
-export function lerIndicadorVaca(html: string, estado = "São Paulo"): PontoCotacao[] {
+export function lerIndicadorDatagro(html: string, estado = "São Paulo", nome = "Indicador da Novilha"): PontoCotacao[] {
   const pontos: PontoCotacao[] = [];
   const blocos = html.split(/<div class="fechamento">\s*Fechamento:\s*/).slice(1);
   for (const bloco of blocos) {
@@ -97,7 +98,7 @@ export function lerIndicadorVaca(html: string, estado = "São Paulo"): PontoCota
       if (Number.isFinite(valor) && valor > 0) pontos.push({ data: dataBr(data), valor });
     }
   }
-  if (!pontos.length) throw new Error(`Indicador da Vaca: nenhuma cotação de ${estado} lida (layout mudou?)`);
+  if (!pontos.length) throw new Error(`${nome}: nenhuma cotação de ${estado} lida (layout mudou?)`);
   return pontos;
 }
 
@@ -136,10 +137,10 @@ export async function buscarMaracuja(url: string): Promise<PontoCotacao[]> {
   return lerMaracujaCeasa(await resposta.text());
 }
 
-export async function buscarVacaGorda(url: string): Promise<PontoCotacao[]> {
+export async function buscarNovilhaGorda(url: string): Promise<PontoCotacao[]> {
   const resposta = await fetch(url, { headers: { "user-agent": AGENTE }, cache: "no-store", signal: AbortSignal.timeout(LIMITE_MS) });
   if (!resposta.ok) throw new Error(`Notícias Agrícolas: HTTP ${resposta.status}`);
-  return lerIndicadorVaca(await resposta.text());
+  return lerIndicadorDatagro(await resposta.text());
 }
 
 /** CDI acumulado no mês (série SGS 4391 do Banco Central, % a.m.): "yyyy-mm" → % no mês. */

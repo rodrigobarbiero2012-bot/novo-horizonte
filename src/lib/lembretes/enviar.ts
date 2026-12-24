@@ -27,7 +27,7 @@ export async function destinatarios(): Promise<string[]> {
   return (await prisma.usuario.findMany({ where: { senhaHash: { not: null } }, select: { email: true } })).map((u) => u.email);
 }
 
-const COTACOES_NO_RESUMO: ChaveProduto[] = ["CAFE_ARABICA", "VACA_GORDA", "MARACUJA", "DOLAR"];
+const COTACOES_NO_RESUMO: ChaveProduto[] = ["CAFE_ARABICA", "NOVILHA_GORDA", "MARACUJA", "DOLAR"];
 
 /** Junta o que vai no e-mail. `semanal` = resumo de segunda (ou envio de teste). */
 export async function coletarDados(semanal: boolean): Promise<DadosLembrete> {
