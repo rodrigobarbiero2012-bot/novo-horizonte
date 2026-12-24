@@ -106,10 +106,12 @@ async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividad
   const cabecasCompradas = compras.reduce((s, m) => s + m.quantidade, 0);
   const valorCompras = compras.reduce((s, m) => s + (m.valorCentavos ?? 0), 0);
   // Pecuária: resultado do rebanho até agora = valor de mercado (cabeças × cotação por cabeça)
-  // − o que está investido no Estoque de Gado (custo de compra da parte do sítio). Mortes
-  // reduzem as cabeças e, portanto, o valor; o custo de compra continua inteiro.
+  // − o custo de compra dos animais (movimentos de compra; sem valor, o saldo do Estoque de
+  // Gado). Mortes reduzem as cabeças e o valor; o custo de compra continua inteiro, então a
+  // baixa contábil da morte (que tira do estoque) não é contada duas vezes.
   const ateRebanho = ano === anoAtual ? hoje : `${ano}-12-31`;
-  const investidoRebanho = partidas.filter((p) => p.data <= ateRebanho && ehEstoqueAnimais(p)).reduce((s, p) => s + p.valorCentavos, 0);
+  const comprasRebanho = movimentos.filter((m) => m.tipo === "COMPRA" && iso(m.data) <= ateRebanho).reduce((s, m) => s + (m.valorCentavos ?? 0), 0);
+  const investidoRebanho = comprasRebanho || partidas.filter((p) => p.data <= ateRebanho && ehEstoqueAnimais(p)).reduce((s, p) => s + p.valorCentavos, 0);
   const resultadoRebanho = pecuaria && ind.valorEstoque !== null && investidoRebanho > 0 ? ind.valorEstoque - investidoRebanho : null;
   const mortesAteHoje = movimentos.filter((m) => m.tipo === "MORTE" && iso(m.data) <= ateRebanho).reduce((s, m) => s + m.quantidade, 0);
 
@@ -218,7 +220,9 @@ async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividad
                 {mortesAteHoje > 0 && (
                   <>
                     <dt className="text-stone-500">Mortes</dt>
-                    <dd className="neg text-right tabular-nums">−{num(mortesAteHoje, 1)} {u}</dd>
+                    <dd className="neg text-right tabular-nums">
+                      −{num(mortesAteHoje, 1)} {u} <span className="text-xs text-stone-500">(perda já no valor de hoje)</span>
+                    </dd>
                   </>
                 )}
               </dl>
