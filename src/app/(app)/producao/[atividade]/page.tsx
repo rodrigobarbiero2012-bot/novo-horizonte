@@ -11,6 +11,8 @@ import { dataBr, percentual, reais } from "@/lib/formato";
 import { ATIVIDADES_PRODUCAO, ehSlugProducao, SINAL, type SlugProducao, type TipoMovimento } from "@/lib/producao/atividades";
 import { calcularIndicadores } from "@/lib/producao/indicadores";
 import { ehEstoqueAnimais } from "@/lib/contabil/painel";
+import { cdiMensal } from "@/lib/gerencial/parametros";
+import { retornoRebanho } from "@/lib/producao/rebanho";
 import { PRODUTOS } from "@/lib/cotacoes/produtos";
 import { exigirUsuario } from "@/lib/usuario";
 import { aEntregar, ehModalidade, resumoVendas, situacaoContrato } from "@/lib/vendas/calculo";
@@ -113,6 +115,17 @@ async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividad
   const comprasRebanho = movimentos.filter((m) => m.tipo === "COMPRA" && iso(m.data) <= ateRebanho).reduce((s, m) => s + (m.valorCentavos ?? 0), 0);
   const investidoRebanho = comprasRebanho || partidas.filter((p) => p.data <= ateRebanho && ehEstoqueAnimais(p)).reduce((s, p) => s + p.valorCentavos, 0);
   const resultadoRebanho = pecuaria && ind.valorEstoque !== null && investidoRebanho > 0 ? ind.valorEstoque - investidoRebanho : null;
+  const comprasComValor = movimentos.filter((m) => m.tipo === "COMPRA" && m.valorCentavos).map((m) => ({ data: iso(m.data), valor: m.valorCentavos! }));
+  const retorno =
+    resultadoRebanho !== null && ind.valorEstoque !== null
+      ? retornoRebanho({
+          compras: comprasComValor.length ? comprasComValor : [],
+          valorHoje: ind.valorEstoque,
+          cabecas: ind.estoqueAtual,
+          ate: ateRebanho,
+          cdi: pecuaria ? await cdiMensal() : {},
+        })
+      : null;
   const mortesAteHoje = movimentos.filter((m) => m.tipo === "MORTE" && iso(m.data) <= ateRebanho).reduce((s, m) => s + m.quantidade, 0);
 
   // ---- Vendas (contratos, entregas, a receber) ----
@@ -226,10 +239,51 @@ async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividad
                   </>
                 )}
               </dl>
+              {retorno && (
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full min-w-[26rem] text-sm">
+                    <thead className="text-xs text-stone-500">
+                      <tr className="border-b border-stone-200">
+                        <th className="py-1.5 text-left font-medium">Em {num(retorno.dias)} dias</th>
+                        <th className="py-1.5 text-right font-medium">Rebanho</th>
+                        <th className="py-1.5 text-right font-medium">Mesmo dinheiro no CDI</th>
+                      </tr>
+                    </thead>
+                    <tbody className="tabular-nums">
+                      <tr className="border-b border-stone-100">
+                        <td className="py-1.5 text-stone-600">Ganho</td>
+                        <td className={`py-1.5 text-right ${retorno.ganho >= 0 ? "text-folha-700" : "neg"}`}>R$ {reais(retorno.ganho)}</td>
+                        <td className="py-1.5 text-right">{retorno.valorNoCdi !== null ? `R$ ${reais(retorno.valorNoCdi - retorno.investido)}` : "—"}</td>
+                      </tr>
+                      <tr className="border-b border-stone-100">
+                        <td className="py-1.5 text-stone-600">ROI no período</td>
+                        <td className="py-1.5 text-right font-semibold">{percentual(retorno.roi, 1)}</td>
+                        <td className="py-1.5 text-right">{retorno.cdiPeriodo !== null ? percentual(retorno.cdiPeriodo, 1) : "—"}</td>
+                      </tr>
+                      <tr className="border-b border-stone-100">
+                        <td className="py-1.5 text-stone-600">TIR ao mês</td>
+                        <td className="py-1.5 text-right">{retorno.tirMes !== null ? percentual(retorno.tirMes, 1) : "—"}</td>
+                        <td className="py-1.5 text-right">{retorno.cdiAno !== null ? percentual(Math.pow(1 + retorno.cdiAno, 30 / 365) - 1, 1) : "—"}</td>
+                      </tr>
+                      <tr>
+                        <td className="py-1.5 text-stone-600">TIR ao ano</td>
+                        <td className="py-1.5 text-right">{retorno.tirAno !== null ? percentual(retorno.tirAno, 1) : "—"}</td>
+                        <td className="py-1.5 text-right">{retorno.cdiAno !== null ? percentual(retorno.cdiAno, 1) : "—"}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  {retorno.valorNoCdi !== null && retorno.empatePorCabeca !== null && (
+                    <p className="mt-2 text-sm text-stone-700">
+                      {retorno.valorHoje >= retorno.valorNoCdi ? "▲" : "▼"} R$ {reais(Math.abs(retorno.valorHoje - retorno.valorNoCdi))}{" "}
+                      {retorno.valorHoje >= retorno.valorNoCdi ? "acima" : "abaixo"} do CDI. Empata com o CDI a R$ {reais(retorno.empatePorCabeca)} por cabeça.
+                    </p>
+                  )}
+                </div>
+              )}
               <p className="mt-3 text-xs text-stone-500">
                 Preço por cabeça: {def.cotacao ? PRODUTOS[def.cotacao].nome : ""}
                 {cotacao ? `, ${PRODUTOS[def.cotacao!].fonte} em ${dataBr(cotacao.data)}` : ""}. Os animais são divididos com o caseiro: entra só a parte do sítio. Sal, ração e
-                tratos (custeio) não estão descontados.
+                tratos (custeio) não estão descontados. É ganho no papel, até a venda. Em períodos curtos, a TIR ao ano exagera: compare pelo ROI no período.
               </p>
             </Cartao>
           )}
