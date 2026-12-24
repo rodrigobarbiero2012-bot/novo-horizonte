@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lerIndicadorDatagro, lerIndicadorNoticias, lerMaracujaCeasa, lerPtax, lerTabelaCepea } from "./fontes";
+import { lerTabelaPorEstado, lerIndicadorNoticias, lerMaracujaCeasa, lerPtax, lerTabelaCepea } from "./fontes";
 
 // Trecho no formato real da página do CEPEA (indicador principal + uma segunda tabela que deve ser ignorada).
 const HTML_CEPEA = `
@@ -92,16 +92,22 @@ const bloco = (data: string, sp: string) => `
   </tbody>
 </table></div></div>`;
 
-describe("lerIndicadorDatagro", () => {
+describe("lerTabelaPorEstado", () => {
   it("lê o valor de São Paulo em cada dia publicado", () => {
-    expect(lerIndicadorDatagro(bloco("15/10/2026", "352,59") + bloco("14/10/2026", "1.347,30"))).toEqual([
+    expect(lerTabelaPorEstado(bloco("15/10/2026", "352,59") + bloco("14/10/2026", "1.347,30"))).toEqual([
       { data: "2026-10-15", valor: 352.59 },
       { data: "2026-10-14", valor: 1347.3 },
     ]);
   });
   it("lê outro estado quando pedido e acusa layout desconhecido", () => {
-    expect(lerIndicadorDatagro(bloco("15/10/2026", "352,59"), "Goiás")).toEqual([{ data: "2026-10-15", valor: 349.93 }]);
-    expect(() => lerIndicadorDatagro("<html></html>")).toThrow(/Indicador da Novilha/);
+    expect(lerTabelaPorEstado(bloco("15/10/2026", "352,59"), "Goiás")).toEqual([{ data: "2026-10-15", valor: 349.93 }]);
+    expect(() => lerTabelaPorEstado("<html></html>")).toThrow(/Indicador da Novilha/);
+  });
+  it("lê a reposição Scot (R$/cabeça), com o estado como sigla e tags dentro da célula", () => {
+    const scot = `<div class="fechamento">Fechamento: 23/12/2026</div><table>
+      <tr><th>Estado</th><th>R$ / Cabeça</th><th>R$ / Kg</th><th>Troca</th></tr>
+      <tr><td><strong>SP</strong></td><td>3.973,69</td><td>14,72</td><td>10,11</td></tr></table>`;
+    expect(lerTabelaPorEstado(scot, "São Paulo", "Novilha 18 meses")).toEqual([{ data: "2026-12-23", valor: 3973.69 }]);
   });
 });
 

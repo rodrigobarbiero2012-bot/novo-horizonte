@@ -79,12 +79,12 @@ export async function buscarCafeArabica(urlNoticias: string, urlCepea: string): 
 }
 
 /**
- * Indicadores Datagro (da Novilha, da Vaca, do Boi) publicados pelo Notícias
- * Agrícolas: a página traz vários dias, cada um num bloco "Fechamento: dd/mm/aaaa"
- * seguido de uma tabela Estado | R$/@ | Variação | US$/@. Devolve o valor do
- * estado pedido em cada dia.
+ * Tabelas por estado do Notícias Agrícolas: indicadores Datagro (Estado | R$/@ |
+ * Variação | US$/@) e reposição Scot (Estado | R$/Cabeça | R$/Kg | Troca). Um
+ * bloco "Fechamento: dd/mm/aaaa" por dia; devolve a 2ª coluna do estado pedido.
  */
-export function lerIndicadorDatagro(html: string, estado = "São Paulo", nome = "Indicador da Novilha"): PontoCotacao[] {
+export function lerTabelaPorEstado(html: string, estado = "São Paulo", nome = "Indicador da Novilha"): PontoCotacao[] {
+  const nomesEstado = estado === "São Paulo" ? ["São Paulo", "SP"] : [estado];
   const pontos: PontoCotacao[] = [];
   const blocos = html.split(/<div class="fechamento">\s*Fechamento:\s*/).slice(1);
   for (const bloco of blocos) {
@@ -92,8 +92,8 @@ export function lerIndicadorDatagro(html: string, estado = "São Paulo", nome = 
     if (!data) continue;
     const tabela = bloco.slice(0, bloco.indexOf("</table>"));
     for (const linha of tabela.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
-      const celulas = [...linha[1].matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((m) => m[1].trim());
-      if (celulas[0] !== estado) continue;
+      const celulas = [...linha[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").trim());
+      if (!nomesEstado.includes(celulas[0])) continue;
       const valor = numeroBr(celulas[1] ?? "");
       if (Number.isFinite(valor) && valor > 0) pontos.push({ data: dataBr(data), valor });
     }
@@ -140,7 +140,13 @@ export async function buscarMaracuja(url: string): Promise<PontoCotacao[]> {
 export async function buscarNovilhaGorda(url: string): Promise<PontoCotacao[]> {
   const resposta = await fetch(url, { headers: { "user-agent": AGENTE }, cache: "no-store", signal: AbortSignal.timeout(LIMITE_MS) });
   if (!resposta.ok) throw new Error(`Notícias Agrícolas: HTTP ${resposta.status}`);
-  return lerIndicadorDatagro(await resposta.text());
+  return lerTabelaPorEstado(await resposta.text());
+}
+
+export async function buscarNovilhaReposicao(url: string): Promise<PontoCotacao[]> {
+  const resposta = await fetch(url, { headers: { "user-agent": AGENTE }, cache: "no-store", signal: AbortSignal.timeout(LIMITE_MS) });
+  if (!resposta.ok) throw new Error(`Notícias Agrícolas: HTTP ${resposta.status}`);
+  return lerTabelaPorEstado(await resposta.text(), "São Paulo", "Novilha 18 meses (Scot)");
 }
 
 /** CDI acumulado no mês (série SGS 4391 do Banco Central, % a.m.): "yyyy-mm" → % no mês. */

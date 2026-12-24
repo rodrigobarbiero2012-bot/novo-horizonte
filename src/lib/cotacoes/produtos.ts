@@ -1,7 +1,8 @@
 // Cotações acompanhadas no painel. Os dados do CEPEA são CC BY-NC 4.0:
 // exigem citar a fonte, que aparece junto de cada cotação. A novilha gorda não tem
 // indicador do CEPEA: vem do Indicador da Novilha (Datagro), praça São Paulo. O
-// maracujá azedo vem da Ceagesp (tipo 4A), publicado pelo Notícias Agrícolas.
+// rebanho (pecuária) é avaliado pela novilha de reposição de 18 meses (Scot,
+// R$/cabeça, SP). O maracujá azedo vem da Ceagesp (tipo 4A), publicado pelo Notícias Agrícolas.
 
 export type Produto = {
   nome: string;
@@ -26,6 +27,14 @@ export const PRODUTOS = {
     unidade: "R$/@",
     fonte: "Datagro, via Notícias Agrícolas",
     url: "https://www.noticiasagricolas.com.br/cotacoes/boi-gordo/indicador-da-novilha",
+    casas: 2,
+    automatica: true,
+  },
+  NOVILHA_REPOSICAO: {
+    nome: "Novilha 18 meses (reposição SP)",
+    unidade: "R$/cabeça",
+    fonte: "Scot Consultoria, via Notícias Agrícolas",
+    url: "https://www.noticiasagricolas.com.br/cotacoes/boi-gordo/femea-nelore-novilha-18-meses",
     casas: 2,
     automatica: true,
   },

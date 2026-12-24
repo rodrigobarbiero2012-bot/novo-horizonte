@@ -10,6 +10,7 @@ import { prisma } from "@/lib/db";
 import { dataBr, percentual, reais } from "@/lib/formato";
 import { ATIVIDADES_PRODUCAO, ehSlugProducao, SINAL, type SlugProducao, type TipoMovimento } from "@/lib/producao/atividades";
 import { calcularIndicadores } from "@/lib/producao/indicadores";
+import { ehEstoqueAnimais } from "@/lib/contabil/painel";
 import { PRODUTOS } from "@/lib/cotacoes/produtos";
 import { exigirUsuario } from "@/lib/usuario";
 import { aEntregar, ehModalidade, resumoVendas, situacaoContrato } from "@/lib/vendas/calculo";
@@ -52,6 +53,7 @@ async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividad
   if (!ehSlugProducao(atividade)) notFound();
   const slug: SlugProducao = atividade;
   const def = ATIVIDADES_PRODUCAO[slug];
+  const pecuaria = slug === "pecuaria";
   const busca = await searchParams;
   const aba: Aba = ehAba(busca.aba) ? busca.aba : "resumo";
 
@@ -103,6 +105,13 @@ async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividad
   const compras = movimentosDoAno.filter((m) => m.tipo === "COMPRA");
   const cabecasCompradas = compras.reduce((s, m) => s + m.quantidade, 0);
   const valorCompras = compras.reduce((s, m) => s + (m.valorCentavos ?? 0), 0);
+  // Pecuária: resultado do rebanho até agora = valor de mercado (cabeças × cotação por cabeça)
+  // − o que está investido no Estoque de Gado (custo de compra da parte do sítio). Mortes
+  // reduzem as cabeças e, portanto, o valor; o custo de compra continua inteiro.
+  const ateRebanho = ano === anoAtual ? hoje : `${ano}-12-31`;
+  const investidoRebanho = partidas.filter((p) => p.data <= ateRebanho && ehEstoqueAnimais(p)).reduce((s, p) => s + p.valorCentavos, 0);
+  const resultadoRebanho = pecuaria && ind.valorEstoque !== null && investidoRebanho > 0 ? ind.valorEstoque - investidoRebanho : null;
+  const mortesAteHoje = movimentos.filter((m) => m.tipo === "MORTE" && iso(m.data) <= ateRebanho).reduce((s, m) => s + m.quantidade, 0);
 
   // ---- Vendas (contratos, entregas, a receber) ----
   // Contas de receita da atividade primeiro, depois as gerais.
@@ -147,7 +156,6 @@ async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividad
   const u = def.unidadeCurta;
   const reaisPorUnidade = (c: number | null) => (c === null ? "—" : `R$ ${reais(c)}`);
   const anos = Array.from({ length: 4 }, (_, i) => anoAtual - 3 + i);
-  const pecuaria = slug === "pecuaria";
   const rotuloTalhoes = pecuaria ? "Pastos" : "Talhões";
 
   return (
@@ -189,6 +197,37 @@ async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividad
               {pecuaria ? "a contagem do rebanho (use “Ajuste de contagem”), as compras e os nascimentos" : "as colheitas"}. Sem isso não há produtividade nem custo por{" "}
               {pecuaria ? "cabeça" : "unidade"}.
             </div>
+          )}
+
+          {pecuaria && resultadoRebanho !== null && ind.valorEstoque !== null && (
+            <Cartao className={`mb-4 max-w-3xl border-l-4 p-5 ${resultadoRebanho >= 0 ? "border-l-folha-600" : "border-l-red-600"}`}>
+              <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Resultado do rebanho até {ano === anoAtual ? "hoje" : `31/12/${ano}`}</p>
+              <p className={`mt-1 text-2xl font-semibold tabular-nums ${resultadoRebanho >= 0 ? "text-folha-700" : "neg"}`}>
+                {resultadoRebanho >= 0 ? "+" : "−"}R$ {reais(Math.abs(resultadoRebanho))}
+              </p>
+              <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                <dt className="text-stone-500">Vale hoje</dt>
+                <dd className="text-right tabular-nums">
+                  R$ {reais(ind.valorEstoque)}{" "}
+                  <span className="text-xs text-stone-500">
+                    ({num(ind.estoqueAtual, 1)} {u} × R$ {reais(cotacaoCentavos ?? 0)})
+                  </span>
+                </dd>
+                <dt className="text-stone-500">Investido (custo de compra, parte do sítio)</dt>
+                <dd className="text-right tabular-nums">R$ {reais(investidoRebanho)}</dd>
+                {mortesAteHoje > 0 && (
+                  <>
+                    <dt className="text-stone-500">Mortes</dt>
+                    <dd className="neg text-right tabular-nums">−{num(mortesAteHoje, 1)} {u}</dd>
+                  </>
+                )}
+              </dl>
+              <p className="mt-3 text-xs text-stone-500">
+                Preço por cabeça: {def.cotacao ? PRODUTOS[def.cotacao].nome : ""}
+                {cotacao ? `, ${PRODUTOS[def.cotacao!].fonte} em ${dataBr(cotacao.data)}` : ""}. Os animais são divididos com o caseiro: entra só a parte do sítio. Sal, ração e
+                tratos (custeio) não estão descontados.
+              </p>
+            </Cartao>
           )}
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

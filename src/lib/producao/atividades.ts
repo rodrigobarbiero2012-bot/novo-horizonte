@@ -90,7 +90,7 @@ export const ATIVIDADES_PRODUCAO = {
     unidade: "cabeças",
     unidadeCurta: "cab.",
     produtividade: null,
-    cotacao: null,
+    cotacao: "NOVILHA_REPOSICAO", // R$/cabeça: rebanho × preço = valor de mercado
     tipos: [
       { tipo: "NASCIMENTO", rotulo: "Nascimento" },
       { tipo: "COMPRA", rotulo: "Compra" },
