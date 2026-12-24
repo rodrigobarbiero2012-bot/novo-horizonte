@@ -16,7 +16,7 @@ const dataOpcional = (v: string) => (v ? (ehDataIso(v) ? new Date(v) : undefined
 
 function revalidar() {
   revalidatePath("/a-pagar-receber");
-  revalidatePath("/producao", "layout");
+  revalidatePath("/cultivos", "layout");
   revalidatePath("/");
 }
 

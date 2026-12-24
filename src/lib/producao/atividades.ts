@@ -85,7 +85,7 @@ export const ATIVIDADES_PRODUCAO = {
   },
   pecuaria: {
     chave: "PECUARIA",
-    nome: "Pecuária",
+    nome: "Gado",
     atividadeContabil: "Pecuária",
     unidade: "cabeças",
     unidadeCurta: "cab.",

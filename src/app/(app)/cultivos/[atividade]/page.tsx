@@ -18,23 +18,24 @@ import { exigirUsuario } from "@/lib/usuario";
 import { aEntregar, ehModalidade, resumoVendas, situacaoContrato } from "@/lib/vendas/calculo";
 import { alternarTalhao, criarTalhao, excluirMovimento, registrarMovimento } from "../acoes";
 import { hojeSP } from "@/lib/hoje";
+import { ResultadoCultivo } from "@/components/cultivos/ResultadoCultivo";
 
-export const metadata: Metadata = { title: "Produção e vendas" };
+export const metadata: Metadata = { title: "Cultivos" };
 
 const num = (n: number, casas = 0) => n.toLocaleString("pt-BR", { maximumFractionDigits: casas });
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-const ABAS = ["resumo", "movimentos", "vendas", "talhoes"] as const;
+const ABAS = ["resultado", "producao", "vendas", "talhoes"] as const;
 type Aba = (typeof ABAS)[number];
 const ehAba = (v: unknown): v is Aba => typeof v === "string" && (ABAS as readonly string[]).includes(v);
 
-/** Endereço da tela; a aba "resumo" e o ano corrente ficam fora da URL. */
+/** Endereço da tela; a aba "resultado" e o ano corrente ficam fora da URL. */
 function endereco(slug: string, aba: Aba, ano: number | null) {
   const q = new URLSearchParams();
-  if (aba !== "resumo") q.set("aba", aba);
+  if (aba !== "resultado") q.set("aba", aba);
   if (ano !== null) q.set("ano", String(ano));
   const s = q.toString();
-  return `/producao/${slug}${s ? `?${s}` : ""}`;
+  return `/cultivos/${slug}${s ? `?${s}` : ""}`;
 }
 
 function Numero({ rotulo, valor, nota, destaque }: { rotulo: string; valor: string; nota?: React.ReactNode; destaque?: "bom" | "ruim" }) {
@@ -49,7 +50,7 @@ function Numero({ rotulo, valor, nota, destaque }: { rotulo: string; valor: stri
   );
 }
 
-async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividade]">) {
+async function Conteudo({ params, searchParams }: PageProps<"/cultivos/[atividade]">) {
   await exigirUsuario();
   const { atividade } = await params;
   if (!ehSlugProducao(atividade)) notFound();
@@ -57,7 +58,8 @@ async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividad
   const def = ATIVIDADES_PRODUCAO[slug];
   const pecuaria = slug === "pecuaria";
   const busca = await searchParams;
-  const aba: Aba = ehAba(busca.aba) ? busca.aba : "resumo";
+  // Links antigos: "resumo" e "movimentos" viraram a aba "producao".
+  const aba: Aba = ehAba(busca.aba) ? busca.aba : busca.aba === "resumo" || busca.aba === "movimentos" ? "producao" : "resultado";
 
   const hoje = hojeSP();
   const anoAtual = Number(hoje.slice(0, 4));
@@ -175,45 +177,37 @@ async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividad
 
   return (
     <>
-      <Cabecalho
-        titulo={`Produção e vendas — ${def.nome}`}
-        subtitulo={`Quantidades em ${def.unidade}. Custos e receitas vêm da contabilidade da atividade; cada entrega de venda dá saída no estoque e gera a conta a receber.`}
-      >
-        <Abas atual={slug} opcoes={Object.entries(ATIVIDADES_PRODUCAO).map(([s, d]) => ({ valor: s, rotulo: d.nome, href: endereco(s, aba, anoUrl) }))} />
-      </Cabecalho>
+      <Cabecalho titulo={def.nome} subtitulo={`Tudo sobre ${pecuaria ? "o gado" : `o ${def.nome.toLowerCase()}`} em um lugar só. Quantidades em ${def.unidade}.`} />
 
-      <div className="mb-6 flex flex-wrap items-center gap-2">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
         <Abas
           atual={aba}
           opcoes={[
-            { valor: "resumo", rotulo: "Resumo", href: endereco(slug, "resumo", anoUrl) },
-            { valor: "movimentos", rotulo: "Movimentos", href: endereco(slug, "movimentos", anoUrl) },
+            { valor: "resultado", rotulo: "Resultado e retorno", href: endereco(slug, "resultado", null) },
+            { valor: "producao", rotulo: "Produção e estoque", href: endereco(slug, "producao", anoUrl) },
             { valor: "vendas", rotulo: abertos.length ? `Vendas (${abertos.length} em aberto)` : "Vendas", href: endereco(slug, "vendas", null) },
             { valor: "talhoes", rotulo: rotuloTalhoes, href: endereco(slug, "talhoes", null) },
           ]}
         />
-        {(aba === "resumo" || aba === "movimentos") && (
+        {aba === "producao" && (
           <Abas atual={String(ano)} opcoes={anos.map((a) => ({ valor: String(a), rotulo: String(a), href: endereco(slug, aba, a === anoAtual ? null : a) }))} />
         )}
       </div>
+      <p className="mb-6 text-sm text-stone-500">
+        {
+          {
+            resultado: "Quanto rendeu e se vale a pena: lucro, margens, retorno sobre o capital, comparação com o CDI, para onde vai o dinheiro e o histórico ano a ano.",
+            producao: pecuaria
+              ? "Quantas cabeças existem, compras, nascimentos e mortes, e o custo por cabeça. Registre aqui cada movimento do rebanho."
+              : "Quanto foi colhido, o estoque e quanto ele vale pela cotação, e o custo por unidade. Registre aqui cada colheita.",
+            vendas: "Contratos de venda (à vista, futura ou a fixar), entregas e o que falta receber.",
+            talhoes: pecuaria ? "Os pastos e a área de cada um." : "Os talhões, a área, a variedade e o ano de plantio.",
+          }[aba]
+        }
+      </p>
 
-      {aba === "resumo" && (
+      {aba === "resultado" && (
         <>
-          {talhoes.length === 0 && movimentos.length === 0 && (
-            <div className="mb-4 max-w-3xl rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              ⚠ <strong>Dados pendentes:</strong> cadastre {pecuaria ? "os pastos (área)" : "os talhões (área)"} na aba{" "}
-              <Link href={endereco(slug, "talhoes", null)} className="underline">
-                {rotuloTalhoes}
-              </Link>{" "}
-              e registre em{" "}
-              <Link href={endereco(slug, "movimentos", null)} className="underline">
-                Movimentos
-              </Link>{" "}
-              {pecuaria ? "a contagem do rebanho (use “Ajuste de contagem”), as compras e os nascimentos" : "as colheitas"}. Sem isso não há produtividade nem custo por{" "}
-              {pecuaria ? "cabeça" : "unidade"}.
-            </div>
-          )}
-
           {pecuaria && resultadoRebanho !== null && ind.valorEstoque !== null && (
             <Cartao className={`mb-4 max-w-3xl border-l-4 p-5 ${resultadoRebanho >= 0 ? "border-l-folha-600" : "border-l-red-600"}`}>
               <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Resultado do rebanho até {ano === anoAtual ? "hoje" : `31/12/${ano}`}</p>
@@ -287,6 +281,27 @@ async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividad
               </p>
             </Cartao>
           )}
+          <ResultadoCultivo slug={slug} />
+        </>
+      )}
+
+      {aba === "producao" && (
+        <>
+          {talhoes.length === 0 && movimentos.length === 0 && (
+            <div className="mb-4 max-w-3xl rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              ⚠ <strong>Dados pendentes:</strong> cadastre {pecuaria ? "os pastos (área)" : "os talhões (área)"} na aba{" "}
+              <Link href={endereco(slug, "talhoes", null)} className="underline">
+                {rotuloTalhoes}
+              </Link>{" "}
+              e registre em{" "}
+              <Link href={endereco(slug, "producao", null)} className="underline">
+                Movimentos
+              </Link>{" "}
+              {pecuaria ? "a contagem do rebanho (use “Ajuste de contagem”), as compras e os nascimentos" : "as colheitas"}. Sem isso não há produtividade nem custo por{" "}
+              {pecuaria ? "cabeça" : "unidade"}.
+            </div>
+          )}
+
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Numero rotulo={def.rotuloArea} valor={areaHa ? `${num(areaHa, 2)} ha` : "—"} nota={`${talhoes.filter((t) => t.ativo).length} ${pecuaria ? "pasto(s)" : "talhão(ões)"} ativo(s)`} />
@@ -382,11 +397,7 @@ async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividad
               nota={`recebido em ${ano}: R$ ${reais(recebidoAno._sum.valorBaixaCentavos ?? 0)}`}
             />
           </div>
-        </>
-      )}
 
-      {aba === "movimentos" && (
-        <>
           <Cartao className="mb-6 max-w-3xl p-5">
             <h2 className="mb-1 font-semibold text-stone-800">Registrar movimento</h2>
             <p className="mb-3 text-xs text-stone-500">
@@ -546,7 +557,7 @@ async function Conteudo({ params, searchParams }: PageProps<"/producao/[atividad
   );
 }
 
-export default function ProducaoPage(props: PageProps<"/producao/[atividade]">) {
+export default function CultivoPage(props: PageProps<"/cultivos/[atividade]">) {
   return (
     <Pagina>
       <Conteudo {...props} />

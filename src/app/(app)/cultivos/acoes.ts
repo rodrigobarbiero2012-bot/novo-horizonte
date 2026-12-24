@@ -14,7 +14,7 @@ export type EstadoProducao = { erro?: string; ok?: string } | undefined;
 const numero = (texto: FormDataEntryValue | null) => lerNumeroBr(texto);
 
 const revalidar = (slug: string) => {
-  revalidatePath(`/producao/${slug}`);
+  revalidatePath(`/cultivos/${slug}`);
   revalidatePath("/");
 };
 

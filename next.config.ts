@@ -13,15 +13,32 @@ const nextConfig: NextConfig = {
       { source: "/razao", destination: "/lancamentos", permanent: true },
       // "Cronograma" no menu é só o título do grupo; o endereço sem atividade abre o café.
       { source: "/cronograma", destination: "/cronograma/cafe", permanent: false },
-      { source: "/producao", destination: "/producao/cafe", permanent: false },
-      // Vendas virou uma aba de "Produção e vendas".
+      // Reorganização de 24/12/2026: cada cultivo numa tela só (/cultivos/...) e o sítio todo em /sitio.
+      // "Produção e vendas", "Análise por cultivo" e "Resultado por atividade" saíram; links salvos continuam funcionando.
+      { source: "/cultivos", destination: "/cultivos/cafe", permanent: false },
+      { source: "/producao", destination: "/cultivos/cafe?aba=producao", permanent: false },
+      { source: "/producao/:atividade", destination: "/cultivos/:atividade", permanent: false },
+      {
+        source: "/analise-cultivo",
+        has: [{ type: "query", key: "cultivo", value: "socios" }],
+        destination: "/sitio",
+        permanent: false,
+      },
+      {
+        source: "/analise-cultivo",
+        has: [{ type: "query", key: "cultivo", value: "(?<cultivo>cafe|maracuja|milho|pecuaria)" }],
+        destination: "/cultivos/:cultivo",
+        permanent: false,
+      },
+      { source: "/analise-cultivo", destination: "/cultivos/cafe", permanent: false },
+      { source: "/resultado-atividade", destination: "/cultivos/cafe", permanent: false },
       {
         source: "/vendas",
         has: [{ type: "query", key: "atividade", value: "(?<atividade>cafe|maracuja|milho|pecuaria)" }],
-        destination: "/producao/:atividade?aba=vendas",
+        destination: "/cultivos/:atividade?aba=vendas",
         permanent: false,
       },
-      { source: "/vendas", destination: "/producao/cafe?aba=vendas", permanent: false },
+      { source: "/vendas", destination: "/cultivos/cafe?aba=vendas", permanent: false },
     ];
   },
   partialPrefetching: true,

@@ -44,7 +44,7 @@ async function Conteudo() {
     prisma.registroAuditoria.findFirst({ where: { entidade: "Backup" }, orderBy: { em: "desc" }, select: { em: true } }),
     prisma.configuracao.findUnique({ where: { chave: CHAVE_ULTIMA_EXECUCAO } }),
   ]);
-  // Retorno do dinheiro dos sócios (o mesmo cálculo da Análise por cultivo → Sítio todo).
+  // Retorno do dinheiro dos sócios (o mesmo cálculo da tela Sítio todo).
   const [terra, cdi] = await Promise.all([valorTerra(), cdiMensal()]);
   const socios = retornoDosSocios(partidas, anos, anoSP(), terra?.valorCentavos ?? 0, cdi);
   // Fontes de cotação que falharam na última execução automática.
@@ -130,15 +130,15 @@ async function Conteudo() {
       <Cartao className="mb-6 p-4">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-semibold text-stone-800">Retorno do investimento no sítio</h2>
-          <Link href="/analise-cultivo?cultivo=socios" className="text-sm text-folha-700 hover:underline">
-            Ver análise por cultivo →
+          <Link href="/sitio" className="text-sm text-folha-700 hover:underline">
+            Ver sítio todo →
           </Link>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Valor de mercado</p>
             <p className={`text-xl font-semibold tabular-nums ${terra ? "" : "text-stone-300"}`}>{terra ? `R$ ${reaisCurto(terra.valorCentavos)}` : "—"}</p>
-            <p className="text-xs text-stone-500">{terra ? `porteira fechada, estimado em ${dataBr(terra.data)}` : "informe na Análise por cultivo → Café"}</p>
+            <p className="text-xs text-stone-500">{terra ? `porteira fechada, estimado em ${dataBr(terra.data)}` : "informe em Cultivos → Café → Resultado e retorno"}</p>
           </div>
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Investido pelos sócios</p>
@@ -240,7 +240,7 @@ async function Conteudo() {
               {producaoPendente.map(([slug, def], i) => (
                 <span key={slug}>
                   {i > 0 && (i === producaoPendente.length - 1 ? " e " : ", ")}
-                  <Link href={`/producao/${slug}`} className="underline">
+                  <Link href={`/cultivos/${slug}?aba=producao`} className="underline">
                     {def.nome.toLowerCase()}
                   </Link>
                 </span>
@@ -264,8 +264,8 @@ async function Conteudo() {
           {taxasAConfirmar.length > 0 && (
             <li>
               <strong>Depreciação — confirmar taxas:</strong> {taxasAConfirmar.map((t) => t.nome.replace(/^Imobilizado - /, "").toLowerCase()).join(" e ")}.{" "}
-              <Link href="/resultado-atividade" className="underline">
-                Ver resultado por atividade
+              <Link href="/depreciacao" className="underline">
+                Ver depreciação dos bens
               </Link>
             </li>
           )}
@@ -302,7 +302,7 @@ async function Conteudo() {
       {/* 2. De onde vem e para onde vai */}
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <Cartao className="p-5">
-          <h2 className="mb-1 font-semibold text-stone-800">Resultado por atividade — {ano}</h2>
+          <h2 className="mb-1 font-semibold text-stone-800">Margem por cultivo — {ano}</h2>
           <p className="mb-4 text-xs text-stone-500">Receita e custeio direto de cada atividade; a margem não inclui custos gerais. Compra de animais aparece à parte: vai para o estoque de gado.</p>
           <table className="w-full text-sm">
             <thead className="text-xs text-stone-500">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useTransition } from "react";
-import type { EstadoProducao } from "@/app/(app)/producao/acoes";
+import type { EstadoProducao } from "@/app/(app)/cultivos/acoes";
 import { lerValorBr } from "@/lib/contabil/lancamento";
 import { reais } from "@/lib/formato";
 import { lerNumeroBr } from "@/lib/validacao";

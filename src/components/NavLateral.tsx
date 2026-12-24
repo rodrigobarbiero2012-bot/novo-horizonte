@@ -11,6 +11,17 @@ type Item = Link | { grupo: string; itens: Link[] };
 const ITENS: Item[] = [
   { href: "/", rotulo: "Painel" },
   {
+    // Cada cultivo numa tela só: resultado e retorno, produção e estoque, vendas e área.
+    grupo: "Cultivos",
+    itens: [
+      { href: "/cultivos/cafe", rotulo: "Café" },
+      { href: "/cultivos/maracuja", rotulo: "Maracujá" },
+      { href: "/cultivos/milho", rotulo: "Milho" },
+      { href: "/cultivos/pecuaria", rotulo: "Gado" },
+    ],
+  },
+  { href: "/sitio", rotulo: "Sítio todo" },
+  {
     grupo: "Financeiro",
     itens: [
       { href: "/lancamentos", rotulo: "Lançamentos" },
@@ -20,25 +31,17 @@ const ITENS: Item[] = [
     ],
   },
   {
-    grupo: "Demonstrações financeiras",
+    grupo: "Contabilidade",
     itens: [
       { href: "/dre", rotulo: "DRE" },
       { href: "/balanco", rotulo: "Balanço" },
       { href: "/fluxo-caixa", rotulo: "Fluxo de caixa" },
-    ],
-  },
-  {
-    grupo: "Gestão",
-    itens: [
-      { href: "/analise-cultivo", rotulo: "Análise por cultivo" },
       { href: "/orcamento", rotulo: "Orçamento × realizado" },
-      { href: "/resultado-atividade", rotulo: "Resultado por atividade" },
     ],
   },
   {
-    grupo: "Operação",
+    grupo: "Rotina",
     itens: [
-      { href: "/producao", rotulo: "Produção e vendas" },
       { href: "/mao-de-obra", rotulo: "Mão de obra" },
       { href: "/cronograma", rotulo: "Cronograma" },
     ],
@@ -47,6 +50,7 @@ const ITENS: Item[] = [
     grupo: "Configurações",
     itens: [
       { href: "/contas", rotulo: "Contas e backup" },
+      { href: "/depreciacao", rotulo: "Depreciação dos bens" },
       { href: "/lembretes", rotulo: "Lembretes por e-mail" },
       { href: "/whatsapp", rotulo: "WhatsApp" },
       { href: "/convites", rotulo: "Convidar sócio" }, // temporário

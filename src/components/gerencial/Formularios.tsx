@@ -1,9 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { salvarRateio, salvarTaxas, salvarValorTerra } from "@/app/(app)/resultado-atividade/acoes";
+import { salvarTaxas, salvarValorTerra } from "@/app/(app)/gerencial/acoes";
 import { reaisCurto } from "@/lib/formato";
-import { ATIVIDADES_RATEIO, type AtividadeRateio } from "@/lib/gerencial/rateio";
 import { botaoPrimario, campo } from "../ui";
 
 const campoCurto = `${campo.replace("w-full", "")} w-20 px-2 py-1 text-right tabular-nums`;
@@ -26,10 +25,10 @@ export type LinhaDepreciacao = {
   liquido: number;
 };
 
-/** Tabela de depreciaÃ§Ã£o por conta, com a taxa editÃ¡vel. */
+/** Tabela de depreciação por conta, com a taxa editável. */
 export function TabelaDepreciacao({ linhas, ano }: { linhas: LinhaDepreciacao[]; ano: number }) {
   const [estado, acao, gravando] = useActionState(salvarTaxas, undefined);
-  // Campos controlados: o React limpa formulÃ¡rios nÃ£o controlados depois de cada envio.
+  // Campos controlados: o React limpa formulários não controlados depois de cada envio.
   const [taxas, setTaxas] = useState(() => Object.fromEntries(linhas.map((l) => [l.contaId, String(l.taxa).replace(".", ",")])));
   const total = (k: "custo" | "doAno" | "acumulada" | "liquido") => linhas.reduce((s, l) => s + l[k], 0);
   return (
@@ -42,9 +41,9 @@ export function TabelaDepreciacao({ linhas, ano }: { linhas: LinhaDepreciacao[];
               <th className="px-3 py-2 text-left font-medium">Atividade</th>
               <th className="num px-3 py-2 font-medium">Custo em 31/12/{ano}</th>
               <th className="num px-3 py-2 font-medium">Taxa (% a.a.)</th>
-              <th className="num px-3 py-2 font-medium">DepreciaÃ§Ã£o {ano}</th>
+              <th className="num px-3 py-2 font-medium">Depreciação {ano}</th>
               <th className="num px-3 py-2 font-medium">Acumulada</th>
-              <th className="num px-3 py-2 font-medium">Valor lÃ­quido</th>
+              <th className="num px-3 py-2 font-medium">Valor líquido</th>
             </tr>
           </thead>
           <tbody>
@@ -61,7 +60,7 @@ export function TabelaDepreciacao({ linhas, ano }: { linhas: LinhaDepreciacao[];
                     inputMode="decimal"
                     aria-label={`Taxa de ${l.nome}`}
                     className={`${campoCurto} ${l.definida ? "" : "border-amber-400 bg-amber-50"}`}
-                    title={l.definida ? undefined : "SugestÃ£o do sistema â€” grave para confirmar"}
+                    title={l.definida ? undefined : "Sugestão do sistema — grave para confirmar"}
                   />
                 </td>
                 <td className="num px-3 py-1.5 font-medium">{reaisCurto(l.doAno)}</td>
@@ -84,40 +83,10 @@ export function TabelaDepreciacao({ linhas, ano }: { linhas: LinhaDepreciacao[];
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button disabled={gravando} className={botaoPrimario}>
-          {gravando ? "Gravandoâ€¦" : "Gravar taxas"}
+          {gravando ? "Gravando…" : "Gravar taxas"}
         </button>
         <Retorno estado={estado} />
       </div>
-    </form>
-  );
-}
-
-/** Percentuais fixos de rateio por atividade (ex.: pela Ã¡rea de cada uma). */
-export function FormRateio({ atual }: { atual: Record<AtividadeRateio, number> }) {
-  const [estado, acao, gravando] = useActionState(salvarRateio, undefined);
-  const [pct, setPct] = useState(() => Object.fromEntries(ATIVIDADES_RATEIO.map((a) => [a, String(atual[a]).replace(".", ",")])));
-  const soma = ATIVIDADES_RATEIO.reduce((s, a) => s + (Number(pct[a].replace(",", ".")) || 0), 0);
-  return (
-    <form action={acao} className="flex flex-wrap items-end gap-3">
-      {ATIVIDADES_RATEIO.map((a) => (
-        <label key={a} className="block">
-          <span className="text-xs text-stone-600">{a} (%)</span>
-          <input
-            name={a}
-            value={pct[a]}
-            onChange={(e) => setPct((p) => ({ ...p, [a]: e.target.value }))}
-            inputMode="decimal"
-            className={`${campoCurto} mt-0.5 block`}
-          />
-        </label>
-      ))}
-      <span className={`pb-2 text-sm tabular-nums ${Math.abs(soma - 100) < 0.01 ? "text-folha-700" : "text-amber-700"}`}>
-        soma {soma.toLocaleString("pt-BR")}%
-      </span>
-      <button disabled={gravando} className={botaoPrimario}>
-        {gravando ? "Gravandoâ€¦" : "Gravar percentuais"}
-      </button>
-      <Retorno estado={estado} />
     </form>
   );
 }
