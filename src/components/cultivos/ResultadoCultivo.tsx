@@ -449,7 +449,7 @@ export async function ResultadoCultivo({ slug }: { slug: SlugProducao }) {
           <Cartao className="p-5 text-sm">
             <h2 className="mb-2 font-semibold text-stone-800">Como ler e o que ainda limita esta análise</h2>
             <ul className="list-disc space-y-1 pl-5 text-stone-700">
-              <li>Despesas administrativas e financeiras são divididas entre os cultivos pela receita de cada um. O custeio sem cultivo vai para o café, exceto a ração dos peixes, que fica fora dos cultivos (despesa do sítio, só no Sítio todo e na DRE).</li>
+              <li>Despesas administrativas e financeiras são divididas entre os cultivos pela receita de cada um. O custeio sem cultivo vai para o café, exceto a ração dos peixes e o milho, que ficam fora dos cultivos (despesa do sítio, só no Sítio todo e na DRE).</li>
               <li>EBITDA = resultado + depreciação + juros: o caixa que a operação gera antes de pagar juros e repor máquinas.</li>
               {!area && (
                 <li>

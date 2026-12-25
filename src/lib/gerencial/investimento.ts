@@ -44,10 +44,10 @@ export const CRITERIO_ANALISE: Criterio = "receita";
 
 /**
  * Custeio que fica fora de todos os cultivos: despesa do sítio, que só aparece
- * no Sítio todo e na DRE. Decisão do Rodrigo (25/12/2026): a ração dos peixes
- * não é pecuária nem café.
+ * no Sítio todo e na DRE. Decisão do Rodrigo (25/12/2026): a ração dos peixes e
+ * o milho (que só serviu para silagem) são despesas gerais do sítio.
  */
-export const CUSTEIO_FORA_DOS_CULTIVOS = ["Custeio Ração e Tratamento - Peixes"];
+export const CUSTEIO_FORA_DOS_CULTIVOS = ["Custeio Ração e Tratamento - Peixes", "Custeio Adubos - Milho"];
 
 /**
  * Partidas como a análise as enxerga: sem o custeio reclassificado como

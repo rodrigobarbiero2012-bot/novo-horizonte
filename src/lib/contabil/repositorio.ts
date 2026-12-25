@@ -4,7 +4,7 @@ import { ehAtividade, ehCategoria, type Atividade, type PartidaContabil } from "
 /**
  * Contas reclassificadas depois da importação, com o cultivo que tinham na planilha original.
  * A conferência com a planilha (`soPelaConta`) usa este cultivo; os relatórios usam o atual.
- * 25/12/2026: milho só serviu para silagem (vai para a pecuária); ração dos peixes não é pecuária (vai para Geral).
+ * 25/12/2026: milho (só serviu para silagem) e ração dos peixes vão para Geral, como despesas do sítio.
  */
 export const CULTIVO_NA_PLANILHA: Record<string, Atividade> = {
   "Custeio Adubos - Milho": "Milho",
@@ -13,7 +13,7 @@ export const CULTIVO_NA_PLANILHA: Record<string, Atividade> = {
 
 /** Cultivo atual dessas contas: a importação da planilha grava este, não o original. */
 export const CULTIVO_RECLASSIFICADO: Record<string, Atividade> = {
-  "Custeio Adubos - Milho": "Pecuária",
+  "Custeio Adubos - Milho": "Geral",
   "Custeio Ração e Tratamento - Peixes": "Geral",
 };
 

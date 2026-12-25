@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
       // Reorganização de 24/12/2026: cada cultivo numa tela só (/cultivos/...) e o sítio todo em /sitio.
       // "Produção e vendas", "Análise por cultivo" e "Resultado por atividade" saíram; links salvos continuam funcionando.
       { source: "/cultivos", destination: "/cultivos/cafe", permanent: false },
-      // Milho saiu em 25/12/2026 (só serviu para silagem do gado).
+      // Milho saiu em 25/12/2026 (só serviu para silagem; custo é despesa geral do sítio).
       { source: "/cultivos/milho", destination: "/cultivos/pecuaria", permanent: false },
       { source: "/producao/milho", destination: "/cultivos/pecuaria", permanent: false },
       { source: "/cronograma/milho", destination: "/cronograma/cafe", permanent: false },
