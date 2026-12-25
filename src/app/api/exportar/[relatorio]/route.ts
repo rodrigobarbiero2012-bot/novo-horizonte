@@ -44,7 +44,8 @@ export async function GET(request: Request, { params }: RouteContext<"/api/expor
     case "balancete": {
       // Mesmos filtros da tela /balancete: aba (resultados|mensal|anual), negocio, visao, ano, modo.
       const [partidas, anos] = await Promise.all([partidasDoRazao(), anosComMovimento()]);
-      const anosResultado = anos.filter((a) => a > anos[0]);
+      const comMovimento = new Set(partidas.map((p) => Number(p.data.slice(0, 4))));
+      const anosResultado = anos.filter((a) => comMovimento.has(a));
       if (sp.aba === "mensal") {
         const ano = anosResultado.includes(Number(sp.ano)) ? Number(sp.ano) : anoAtual;
         return arquivo(await relatorioParaExcel(balanceteMensal(partidas, ano)), `Balancete ${ano} Novo Horizonte.xlsx`);

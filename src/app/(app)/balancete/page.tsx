@@ -30,7 +30,9 @@ async function Conteudo({ searchParams }: PageProps<"/balancete">) {
   const mesAtual = Number(hoje.slice(5, 7));
 
   const [partidas, todosAnos] = await Promise.all([partidasDoRazao(), anosComMovimento()]);
-  const anosResultado = todosAnos.filter((a) => a > todosAnos[0]); // o 1º ano só tem saldos iniciais
+  // Anos com algum lançamento (o histórico desde 2007 tem buracos: 2010, 2011, 2013 e 2014 ainda não chegaram).
+  const comMovimento = new Set(partidas.map((p) => Number(p.data.slice(0, 4))));
+  const anosResultado = todosAnos.filter((a) => comMovimento.has(a));
   const anoPedido = Number(busca.ano);
   const ano = anosResultado.includes(anoPedido) ? anoPedido : anoAtual;
 
