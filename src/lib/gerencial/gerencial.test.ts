@@ -75,3 +75,14 @@ describe("rateio", () => {
     expect(pesos("manual", z, z, { Café: 60, Maracujá: 20, Milho: 10, Pecuária: 10 })).toEqual({ Café: 0.6, Maracujá: 0.2, Milho: 0.1, Pecuária: 0.1 });
   });
 });
+
+describe("partidasGerenciais", () => {
+  it("deixa a ração dos peixes fora dos cultivos e manda o resto do custeio geral para o café", async () => {
+    const { partidasGerenciais } = await import("./investimento");
+    const r = partidasGerenciais([
+      { data: "2025-03-01", categoria: "Custeio", atividade: "Geral", valorCentavos: 100, conta: "Custeio Ração e Tratamento - Peixes" },
+      { data: "2025-03-01", categoria: "Custeio", atividade: "Geral", valorCentavos: 200, conta: "Custeio em Geral" },
+    ]);
+    expect(r).toEqual([{ data: "2025-03-01", categoria: "Custeio", atividade: "Café", valorCentavos: 200, conta: "Custeio em Geral" }]);
+  });
+});

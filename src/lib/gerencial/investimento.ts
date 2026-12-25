@@ -43,12 +43,20 @@ export const DESTINO_CUSTEIO_GERAL: AtividadeRateio = "Café";
 export const CRITERIO_ANALISE: Criterio = "receita";
 
 /**
+ * Custeio que fica fora de todos os cultivos: despesa do sítio, que só aparece
+ * no Sítio todo e na DRE. Decisão do Rodrigo (25/12/2026): a ração dos peixes
+ * não é pecuária nem café.
+ */
+export const CUSTEIO_FORA_DOS_CULTIVOS = ["Custeio Ração e Tratamento - Peixes"];
+
+/**
  * Partidas como a análise as enxerga: sem o custeio reclassificado como
- * investimento e com o custeio geral no cultivo de destino.
+ * investimento, sem o custeio que fica fora dos cultivos e com o custeio geral
+ * no cultivo de destino.
  */
 export const partidasGerenciais = (partidas: PartidaContabil[]) =>
   partidas
-    .filter((p) => !investimentoEmCusteio(p))
+    .filter((p) => !investimentoEmCusteio(p) && !(p.categoria === "Custeio" && CUSTEIO_FORA_DOS_CULTIVOS.includes(p.conta ?? "")))
     .map((p) => (p.categoria === "Custeio" && !ehAtividadeRateio(p.atividade) ? { ...p, atividade: DESTINO_CUSTEIO_GERAL as Atividade } : p));
 
 /** Cultivo que recebe a partida como investimento, se ela for um custeio reclassificado. */

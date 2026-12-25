@@ -9,6 +9,7 @@ import {
   cdiMedioAnual,
   custosPorConta,
   CUSTEIO_COMO_INVESTIMENTO,
+  CUSTEIO_FORA_DOS_CULTIVOS,
   DESTINO_CUSTEIO_GERAL,
   DESTINO_INVESTIMENTO_GERAL,
   indicadoresCultivo,
@@ -163,7 +164,7 @@ export async function ResultadoCultivo({ slug }: { slug: SlugProducao }) {
 
   // Qualidade dos dados para este cultivo.
   const semMovimento = completos.filter((a) => !a.receita && !a.custeio).map((a) => a.ano);
-  const custeioGeral = partidas.filter((p) => p.categoria === "Custeio" && p.atividade === "Geral" && Number(p.data.slice(0, 4)) >= (completos[0]?.ano ?? anoAtual));
+  const custeioGeral = partidas.filter((p) => p.categoria === "Custeio" && p.atividade === "Geral" && !CUSTEIO_FORA_DOS_CULTIVOS.includes(p.conta ?? "") && Number(p.data.slice(0, 4)) >= (completos[0]?.ano ?? anoAtual));
   const custeioGeralTotal = custeioGeral.reduce((s, p) => s + p.valorCentavos, 0);
   const area = talhoes.find((t) => t.atividade === def.chave)?._sum.areaHa ?? 0;
   const temColheita = colheitas.some((c) => c.atividade === def.chave && c._count > 0);
@@ -448,7 +449,7 @@ export async function ResultadoCultivo({ slug }: { slug: SlugProducao }) {
           <Cartao className="p-5 text-sm">
             <h2 className="mb-2 font-semibold text-stone-800">Como ler e o que ainda limita esta análise</h2>
             <ul className="list-disc space-y-1 pl-5 text-stone-700">
-              <li>Despesas administrativas e financeiras são divididas entre os cultivos pela receita de cada um. O custeio sem cultivo vai para o café.</li>
+              <li>Despesas administrativas e financeiras são divididas entre os cultivos pela receita de cada um. O custeio sem cultivo vai para o café, exceto a ração dos peixes, que fica fora dos cultivos (despesa do sítio, só no Sítio todo e na DRE).</li>
               <li>EBITDA = resultado + depreciação + juros: o caixa que a operação gera antes de pagar juros e repor máquinas.</li>
               {!area && (
                 <li>
