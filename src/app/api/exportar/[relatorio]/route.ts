@@ -6,6 +6,7 @@ import { chaveInvestimento, ehLinhaOrcamento, matrizVazia, mesDeCorte, realizado
 import { montarBackup } from "@/lib/relatorios/backup";
 import { listaParaExcel, listasParaExcel, modeloImportacao, relatorioParaExcel } from "@/lib/relatorios/excel";
 import { relatorioBalanco, relatorioDre, relatorioFluxo, relatorioOrcamento } from "@/lib/relatorios/tabelas";
+import { balanceteAnual, balanceteMensal, ehNegocio, resultadoNegocio } from "@/lib/relatorios/balancete";
 import { exigirUsuario } from "@/lib/usuario";
 import { hojeSP } from "@/lib/hoje";
 
@@ -39,6 +40,22 @@ export async function GET(request: Request, { params }: RouteContext<"/api/expor
     case "dre": {
       const [partidas, anos] = await Promise.all([partidasDoRazao(), anosComMovimento()]);
       return arquivo(await relatorioParaExcel(relatorioDre(partidas, anos, anoAtual)), `DRE Novo Horizonte ${hoje}.xlsx`);
+    }
+    case "balancete": {
+      // Mesmos filtros da tela /balancete: aba (resultados|mensal|anual), negocio, visao, ano, modo.
+      const [partidas, anos] = await Promise.all([partidasDoRazao(), anosComMovimento()]);
+      const anosResultado = anos.filter((a) => a > anos[0]);
+      if (sp.aba === "mensal") {
+        const ano = anosResultado.includes(Number(sp.ano)) ? Number(sp.ano) : anoAtual;
+        return arquivo(await relatorioParaExcel(balanceteMensal(partidas, ano)), `Balancete ${ano} Novo Horizonte.xlsx`);
+      }
+      if (sp.aba === "anual") {
+        const modo = sp.modo === "saldo" ? "saldo" : "movimento";
+        return arquivo(await relatorioParaExcel(balanceteAnual(partidas, anos, modo)), `Balancete anual (${modo}) Novo Horizonte ${hoje}.xlsx`);
+      }
+      const negocio = ehNegocio(sp.negocio) ? sp.negocio : "cafe";
+      const r = resultadoNegocio(partidas, anosResultado, negocio, sp.visao === "media" ? "media" : "total", anoAtual, Number(hoje.slice(5, 7)));
+      return arquivo(await relatorioParaExcel(r), `${r.titulo} Novo Horizonte ${hoje}.xlsx`);
     }
     case "balanco": {
       const [partidas, anos] = await Promise.all([partidasDoRazao(), anosComMovimento()]);
