@@ -33,7 +33,6 @@ const GRUPOS: { rotulo: string; linhas: { chave: LinhaDre; rotulo: string }[]; t
     linhas: [
       { chave: "receitaCafe", rotulo: "Café" },
       { chave: "receitaMaracuja", rotulo: "Maracujá" },
-      { chave: "receitaMilho", rotulo: "Milho" },
       { chave: "receitaPecuaria", rotulo: "Pecuária" },
       { chave: "outrasReceitas", rotulo: "Outras (diversas/financeiras)" },
     ],
@@ -44,7 +43,6 @@ const GRUPOS: { rotulo: string; linhas: { chave: LinhaDre; rotulo: string }[]; t
     linhas: [
       { chave: "custeioCafe", rotulo: "Café" },
       { chave: "custeioMaracuja", rotulo: "Maracujá" },
-      { chave: "custeioMilho", rotulo: "Milho" },
       { chave: "custeioPecuaria", rotulo: "Pecuária" },
       { chave: "custeioGeral", rotulo: "Geral (não alocado)" },
     ],

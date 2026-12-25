@@ -37,7 +37,7 @@ describe("lerPlanilhaLancamentos", () => {
       contas,
     );
     expect(r.linhas.map((l) => l.cultivo)).toEqual(["Maracujá", null, null]);
-    expect(r.linhas[2].erros).toEqual(['cultivo "Soja" não existe (use Café, Maracujá, Milho, Pecuária ou deixe vazio)']);
+    expect(r.linhas[2].erros).toEqual(['cultivo "Soja" não existe (use Café, Maracujá, Pecuária ou deixe vazio)']);
   });
 
   it("aponta os erros de cada linha", () => {

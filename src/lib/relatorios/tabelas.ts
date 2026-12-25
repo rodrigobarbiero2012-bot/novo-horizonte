@@ -117,10 +117,10 @@ export function relatorioOrcamento(
     colunasPct: [4, 5],
     linhas: [
       secao("Receita operacional"),
-      ...(["receitaCafe", "receitaMaracuja", "receitaMilho", "receitaPecuaria", "outrasReceitas"] as const).map(valor),
+      ...(["receitaCafe", "receitaMaracuja", "receitaPecuaria", "outrasReceitas"] as const).map(valor),
       total("Total receita", "totalReceita"),
       secao("Custeio"),
-      ...(["custeioCafe", "custeioMaracuja", "custeioMilho", "custeioPecuaria", "custeioGeral"] as const).map(valor),
+      ...(["custeioCafe", "custeioMaracuja", "custeioPecuaria", "custeioGeral"] as const).map(valor),
       total("Total custeio", "totalCusteio"),
       secao("Despesas operacionais"),
       ...(["despesasAdministrativas", "despesasFinanceiras"] as const).map(valor),

@@ -11,6 +11,7 @@ import { carregarPartidas } from "../src/lib/contabil/repositorio";
 import { paraCentavos } from "../src/lib/contabil/tipos";
 import { conferir, type Referencia } from "../src/lib/importacao/conferencia";
 import { agruparEmBlocos, paraPartida, type ContaPlanilha, type LinhaPlanilha } from "../src/lib/importacao/planilha";
+import { CULTIVO_RECLASSIFICADO } from "../src/lib/contabil/repositorio";
 
 const dir = path.join(process.cwd(), "data", "import");
 const ler = <T>(nome: string): T => JSON.parse(fs.readFileSync(path.join(dir, nome), "utf-8"));
@@ -48,10 +49,11 @@ async function main() {
   }
   const idPorPadrao = new Map<string, string>();
   for (const [nome, c] of contaPorPadrao) {
+    const atividade = CULTIVO_RECLASSIFICADO[nome] ?? c.atividade; // decisões posteriores à planilha
     const conta = await prisma.conta.upsert({
       where: { nome },
-      create: { nome, categoria: c.categoria, atividade: c.atividade, natureza: c.natureza },
-      update: { categoria: c.categoria, atividade: c.atividade, natureza: c.natureza },
+      create: { nome, categoria: c.categoria, atividade, natureza: c.natureza },
+      update: { categoria: c.categoria, atividade, natureza: c.natureza },
     });
     idPorPadrao.set(nome, conta.id);
   }
@@ -115,7 +117,7 @@ async function main() {
   console.log(`Gravados: ${lancamentos.length} lançamentos, ${partidas.length} partidas`);
 
   // Conferência lendo do banco, não do JSON: prova que o que foi gravado bate.
-  const { anos, comparacoes, divergencias } = conferir(await carregarPartidas(prisma), referencia);
+  const { anos, comparacoes, divergencias } = conferir(await carregarPartidas(prisma, { soPelaConta: true, soPlanilha: true }), referencia);
   if (divergencias.length) {
     console.error(`✘ ${divergencias.length} divergências entre o banco e a planilha:`, divergencias.slice(0, 10));
     process.exitCode = 1;

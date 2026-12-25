@@ -22,7 +22,7 @@ import type { AtividadeRateio } from "@/lib/gerencial/rateio";
 import { ATIVIDADES_PRODUCAO, type SlugProducao } from "@/lib/producao/atividades";
 
 
-const NOME: Record<SlugProducao, AtividadeRateio> = { cafe: "Café", maracuja: "Maracujá", milho: "Milho", pecuaria: "Pecuária" };
+const NOME: Record<SlugProducao, AtividadeRateio> = { cafe: "Café", maracuja: "Maracujá", pecuaria: "Pecuária" };
 const taxa = (v: number | null) => (v === null ? "—" : percentual(v, 1));
 
 function Numero({ rotulo, valor, nota, sinal }: { rotulo: string; valor: string; nota?: React.ReactNode; sinal?: number | null }) {

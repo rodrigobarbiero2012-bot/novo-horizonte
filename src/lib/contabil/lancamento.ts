@@ -15,7 +15,8 @@ export type PartidaDigitada = {
 };
 
 /** Cultivos que podem ser marcados numa linha do lançamento. */
-export const CULTIVOS_LINHA = ["Café", "Maracujá", "Milho", "Pecuária"] as const;
+// Milho saiu em 25/12/2026: só serviu para silagem do gado (o custo vai para a pecuária).
+export const CULTIVOS_LINHA = ["Café", "Maracujá", "Pecuária"] as const;
 export const ehCultivoLinha = (v: unknown): v is (typeof CULTIVOS_LINHA)[number] => (CULTIVOS_LINHA as readonly unknown[]).includes(v);
 export type LancamentoDigitado = { data: string; historico: string; partidas: PartidaDigitada[] };
 

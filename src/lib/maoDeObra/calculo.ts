@@ -12,7 +12,6 @@ export const ehTipoTrabalhador = (v: unknown): v is TipoTrabalhador => typeof v 
 export const ATIVIDADES_MAO_DE_OBRA = {
   CAFE: "Café",
   MARACUJA: "Maracujá",
-  MILHO: "Milho",
   PECUARIA: "Pecuária",
   GERAL: "Geral (sítio todo)",
 } as const;

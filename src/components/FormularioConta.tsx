@@ -36,7 +36,7 @@ export function FormularioConta({ acao }: { acao: (e: EstadoConta, f: FormData) 
           <option value="" disabled>
             Escolha…
           </option>
-          {ATIVIDADES.map((a) => (
+          {ATIVIDADES.filter((a) => a !== "Milho").map((a) => (
             <option key={a}>{a}</option>
           ))}
         </select>

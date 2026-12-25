@@ -16,7 +16,6 @@ const ITENS: Item[] = [
     itens: [
       { href: "/cultivos/cafe", rotulo: "Café" },
       { href: "/cultivos/maracuja", rotulo: "Maracujá" },
-      { href: "/cultivos/milho", rotulo: "Milho" },
       { href: "/cultivos/pecuaria", rotulo: "Gado" },
     ],
   },

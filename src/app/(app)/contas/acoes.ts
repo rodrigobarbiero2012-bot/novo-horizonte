@@ -19,7 +19,7 @@ export async function criarConta(_: EstadoConta, form: FormData): Promise<Estado
   if (!ehAtividade(atividade)) return { erro: "Escolha a atividade." };
   // Combinações que não têm linha na DRE: a conta ficaria fora do resultado e o balanço não fecharia.
   if ((categoria === "Receita" || categoria === "Custeio") && atividade === "N/A") {
-    return { erro: `${categoria} precisa de atividade: Café, Maracujá, Milho, Pecuária ou Geral (comum a todas).` };
+    return { erro: `${categoria} precisa de atividade: Café, Maracujá, Pecuária ou Geral (comum a todas).` };
   }
   if (await prisma.conta.findUnique({ where: { nome } })) return { erro: `Já existe uma conta "${nome}".` };
 
