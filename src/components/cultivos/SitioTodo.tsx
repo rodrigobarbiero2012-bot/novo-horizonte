@@ -27,9 +27,8 @@ export async function SitioTodo({ visao = "total" }: { visao?: "total" | "media"
   const [partidas, anos, terra, cdi] = await Promise.all([partidasDoRazao(), anosComMovimento(), valorTerra(), cdiMensal()]);
   const balancete = resultadoNegocio(partidas, anos.filter((a) => partidas.some((p) => p.data.startsWith(`${a}-`))), "sitio", visao, anoAtual, Number(hoje.slice(5, 7)));
     const s = retornoDosSocios(partidas, anos, anoAtual, terra?.valorCentavos ?? 0, cdi);
-    const { completos, corrente, aportadoLiquido, tirContabil, tirMercado, plHoje, fim, noCdi, cdiPeriodo, semSitio, tirCom, empate } = s;
+    const { completos, corrente, aportadoLiquido, tirContabil, tirMercado, plHoje, cdiPeriodo } = s;
     const aMercado = () => s.patrimonioMercadoHoje ?? plHoje;
-    const patrimonio = new Map([...completos, corrente].map((a) => [a.ano, a.patrimonio]));
     // Saúde financeira do sítio (anos fechados).
     const saude = saudeFinanceira(partidas, anos).filter((x) => x.ano > anos[0] && x.ano < anoAtual);
     const ultimaSaude = saude.at(-1);
@@ -113,66 +112,6 @@ export async function SitioTodo({ visao = "total" }: { visao?: "total" | "media"
           />
         </div>
 
-        {noCdi !== null && (
-          <Cartao className="mb-6 overflow-x-auto p-5">
-            <h2 className="mb-1 font-semibold text-stone-800">Vale a pena? O sítio comparado ao CDI</h2>
-            <p className="mb-3 text-xs text-stone-500">
-              Mesmo dinheiro, nas mesmas datas: o que entrou e saiu da conta dos sócios em cada ano, aplicado no CDI até 31/12/{fim}. Fonte do CDI: Banco
-              Central (série 4391).
-            </p>
-            <table className="w-full min-w-[32rem] text-sm">
-              <thead className="text-xs text-stone-500">
-                <tr className="border-b border-stone-200">
-                  <th className="py-2 text-left font-medium">Se o dinheiro estivesse…</th>
-                  <th className="py-2 text-right font-medium">Valeria em 31/12/{fim}</th>
-                  <th className="py-2 text-right font-medium">Retorno ao ano</th>
-                </tr>
-              </thead>
-              <tbody>
-                {terra && (
-                  <tr className="border-t border-stone-100 font-medium">
-                    <td className="py-1.5">no sítio, a R$ {reaisCurto(terra.valorCentavos)} porteira fechada</td>
-                    <td className="num py-1.5">{reaisCurto(semSitio + terra.valorCentavos)}</td>
-                    <td className={`num py-1.5 ${(tirMercado ?? 0) < 0 ? "neg" : ""}`}>{taxa(tirMercado)}</td>
-                  </tr>
-                )}
-                <tr className="border-t border-stone-100">
-                  <td className="py-1.5">no CDI</td>
-                  <td className="num py-1.5">{reaisCurto(noCdi)}</td>
-                  <td className="num py-1.5">{taxa(cdiPeriodo)}</td>
-                </tr>
-                <tr className="border-t border-stone-100 text-stone-500">
-                  <td className="py-1.5">no sítio, pelo valor contábil</td>
-                  <td className="num py-1.5">{reaisCurto(patrimonio.get(fim) ?? 0)}</td>
-                  <td className="num py-1.5">{taxa(tirContabil)}</td>
-                </tr>
-              </tbody>
-            </table>
-            <div className="mt-3 space-y-1 text-sm text-stone-700">
-              {terra && (
-                <p>
-                  {semSitio + terra.valorCentavos >= noCdi ? (
-                    <span className="text-folha-700">O sítio vale R$ {reaisCurto(semSitio + terra.valorCentavos - noCdi)} a mais do que o mesmo dinheiro no CDI.</span>
-                  ) : (
-                    <span className="neg">O sítio vale R$ {reaisCurto(noCdi - semSitio - terra.valorCentavos)} a menos do que o mesmo dinheiro no CDI.</span>
-                  )}
-                </p>
-              )}
-              {empate !== null && empate > 0 && <p>Para empatar com o CDI, o sítio porteira fechada precisa valer R$ {reaisCurto(empate)}.</p>}
-              {terra && (
-                <p className="text-xs text-stone-500">
-                  Sensibilidade ao valor do sítio:{" "}
-                  {[-50_000_000, 50_000_000]
-                    .map((d) => terra.valorCentavos + d)
-                    .filter((v) => v > 0)
-                    .map((v) => `a R$ ${reaisCurto(v)}, ${taxa(tirCom(v))} ao ano`)
-                    .join("; ")}
-                  .
-                </p>
-              )}
-            </div>
-          </Cartao>
-        )}
         <Cartao className="overflow-x-auto p-5">
           <h2 className="mb-1 font-semibold text-stone-800">Dinheiro dos sócios por ano</h2>
           <p className="mb-3 text-xs text-stone-500">

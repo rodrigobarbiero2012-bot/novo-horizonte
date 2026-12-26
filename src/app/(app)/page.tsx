@@ -162,20 +162,6 @@ async function Conteudo() {
             <p className="text-xs text-stone-500">retorno ao ano pelo balanço, sem a valorização</p>
           </div>
         </div>
-        {terra && socios.noCdi !== null && socios.patrimonioFim !== null && (
-          <p className="mt-3 text-sm text-stone-700">
-            {socios.semSitio + terra.valorCentavos >= socios.noCdi ? (
-              <>
-                O sítio vale <strong className="text-folha-700">R$ {reaisCurto(socios.semSitio + terra.valorCentavos - socios.noCdi)} a mais</strong> do que o mesmo dinheiro aplicado no CDI
-                {socios.empate !== null && socios.empate > 0 ? ` (empataria se valesse R$ ${reaisCurto(socios.empate)})` : ""}.
-              </>
-            ) : (
-              <>
-                O sítio vale <strong className="neg">R$ {reaisCurto(socios.noCdi - socios.semSitio - terra.valorCentavos)} a menos</strong> do que o mesmo dinheiro aplicado no CDI.
-              </>
-            )}
-          </p>
-        )}
       </Cartao>
 
       {/* 5. O que pede atenção */}
