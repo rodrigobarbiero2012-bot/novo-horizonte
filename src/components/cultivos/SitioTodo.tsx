@@ -1,4 +1,6 @@
-import { Cartao } from "@/components/ui";
+import { TabelaRelatorio } from "@/components/relatorios/TabelaRelatorio";
+import { Abas, BotaoExportar, Cartao } from "@/components/ui";
+import { resultadoNegocio } from "@/lib/relatorios/balancete";
 import { anosComMovimento, partidasDoRazao } from "@/lib/consultas";
 import { percentual, reaisCurto } from "@/lib/formato";
 import { hojeSP } from "@/lib/hoje";
@@ -19,10 +21,11 @@ function Numero({ rotulo, valor, nota, sinal }: { rotulo: string; valor: string;
 }
 
 /** Sítio todo: o dinheiro dos sócios, o sítio contra o CDI e a saúde financeira. */
-export async function SitioTodo() {
+export async function SitioTodo({ visao = "total" }: { visao?: "total" | "media" }) {
   const hoje = hojeSP();
   const anoAtual = Number(hoje.slice(0, 4));
   const [partidas, anos, terra, cdi] = await Promise.all([partidasDoRazao(), anosComMovimento(), valorTerra(), cdiMensal()]);
+  const balancete = resultadoNegocio(partidas, anos.filter((a) => partidas.some((p) => p.data.startsWith(`${a}-`))), "sitio", visao, anoAtual, Number(hoje.slice(5, 7)));
     const s = retornoDosSocios(partidas, anos, anoAtual, terra?.valorCentavos ?? 0, cdi);
     const { completos, corrente, aportadoLiquido, tirContabil, tirMercado, plHoje, fim, noCdi, cdiPeriodo, semSitio, tirCom, empate } = s;
     const aMercado = () => s.patrimonioMercadoHoje ?? plHoje;
@@ -41,6 +44,23 @@ export async function SitioTodo() {
     const vezes = (v: number | null) => (v === null ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}×`);
     return (
       <>
+        <Cartao className="mb-6 overflow-x-auto p-5">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold text-stone-800">Resultado do sítio — balancete</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <Abas
+                atual={visao}
+                opcoes={[
+                  { valor: "total", rotulo: "Total do ano", href: "/sitio" },
+                  { valor: "media", rotulo: "Média por mês", href: "/sitio?visao=media" },
+                ]}
+              />
+              <BotaoExportar href={`/api/exportar/balancete?aba=resultados&negocio=sitio${visao === "media" ? "&visao=media" : ""}`} />
+            </div>
+          </div>
+          <p className="mb-3 text-xs text-stone-500">{balancete.subtitulo} Mesmas linhas da planilha do Antonio: cada cultivo, outros custos, despesas, despesas bancárias e juros.</p>
+          <TabelaRelatorio r={balancete} larguraMinima="56rem" />
+        </Cartao>
         <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Numero rotulo={`Aportado pelos sócios desde ${anos[1]}`} valor={`R$ ${reaisCurto(aportadoLiquido)}`} nota="aportes − retiradas (conta Capital Sócio)" />
           <Numero

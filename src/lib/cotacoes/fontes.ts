@@ -162,7 +162,7 @@ export function lerCdiMensal(json: { data: string; valor: string }[]): Record<st
 }
 
 // Desde 2007: a contabilidade tem histórico desde a compra do sítio (diário de 12/2007, importado em 25/12/2026).
-export async function buscarCdiMensal(desde = "01/12/2007"): Promise<Record<string, number>> {
+export async function buscarCdiMensal(desde = "01/01/2007"): Promise<Record<string, number>> {
   const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.4391/dados?formato=json&dataInicial=${desde}`;
   const resposta = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(LIMITE_MS) });
   if (!resposta.ok) throw new Error(`Banco Central (CDI): HTTP ${resposta.status}`);

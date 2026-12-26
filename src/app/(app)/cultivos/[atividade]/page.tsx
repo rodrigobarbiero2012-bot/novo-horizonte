@@ -281,7 +281,7 @@ async function Conteudo({ params, searchParams }: PageProps<"/cultivos/[atividad
               </p>
             </Cartao>
           )}
-          <ResultadoCultivo slug={slug} />
+          <ResultadoCultivo slug={slug} visao={busca.visao === "media" ? "media" : "total"} />
         </>
       )}
 

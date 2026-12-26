@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { FormValorTerra } from "@/components/gerencial/Formularios";
-import { Cartao } from "@/components/ui";
 import { anosComMovimento, partidasDoRazao } from "@/lib/consultas";
 import { prisma } from "@/lib/db";
 import { dataBr, percentual, reais, reaisCurto } from "@/lib/formato";
@@ -18,12 +17,16 @@ import {
   valorNoCdi,
   type AnoCultivo,
 } from "@/lib/gerencial/investimento";
-import { cdiMensal, taxasDepreciacao, valorTerra } from "@/lib/gerencial/parametros";
+import { cdiMensal, valorTerra } from "@/lib/gerencial/parametros";
+import { TabelaRelatorio } from "@/components/relatorios/TabelaRelatorio";
+import { Abas, BotaoExportar, Cartao } from "@/components/ui";
+import { resultadoNegocio, type Negocio } from "@/lib/relatorios/balancete";
 import type { AtividadeRateio } from "@/lib/gerencial/rateio";
 import { ATIVIDADES_PRODUCAO, type SlugProducao } from "@/lib/producao/atividades";
 
 
 const NOME: Record<SlugProducao, AtividadeRateio> = { cafe: "Café", maracuja: "Maracujá", pecuaria: "Pecuária" };
+const NEGOCIO: Record<SlugProducao, Negocio> = { cafe: "cafe", maracuja: "maracuja", pecuaria: "gado" };
 const taxa = (v: number | null) => (v === null ? "—" : percentual(v, 1));
 
 function Numero({ rotulo, valor, nota, sinal }: { rotulo: string; valor: string; nota?: React.ReactNode; sinal?: number | null }) {
@@ -79,22 +82,23 @@ function GraficoResultado({ anos, anoAtual }: { anos: AnoCultivo[]; anoAtual: nu
 }
 
 /** Resultado e retorno de um cultivo: rentabilidade, retorno do capital, CDI, custos e ano a ano. */
-export async function ResultadoCultivo({ slug }: { slug: SlugProducao }) {
+export async function ResultadoCultivo({ slug, visao = "total" }: { slug: SlugProducao; visao?: "total" | "media" }) {
   const hoje = hojeSP();
   const anoAtual = Number(hoje.slice(0, 4));
-  const [partidas, anos, taxas, terra, talhoes, colheitas, cdi] = await Promise.all([
+  const [partidas, anos, terra, talhoes, colheitas, cdi] = await Promise.all([
     partidasDoRazao(),
     anosComMovimento(),
-    taxasDepreciacao(),
     valorTerra(),
     prisma.talhao.groupBy({ by: ["atividade"], where: { ativo: true }, _sum: { areaHa: true } }),
     prisma.movimentoProducao.groupBy({ by: ["atividade"], where: { tipo: { in: ["COLHEITA", "NASCIMENTO"] } }, _count: true }),
     cdiMensal(),
   ]);
-  const anosAnalise = anos.filter((a) => a > anos[0]); // o 1º ano só tem saldos iniciais
+  // Todos os anos em sequência (a TIR precisa do tempo certo); anos sem lançamento ficam zerados.
+  const anosAnalise = anos;
   const nome = NOME[slug];
   const def = ATIVIDADES_PRODUCAO[slug];
-  const serieTodos = serieInvestimento(partidas, anosAnalise, taxas)[nome];
+  // Método do balancete (25/12/2026): sem rateio de despesas e sem depreciação gerencial (nenhuma taxa).
+  const serieTodos = serieInvestimento(partidas, anosAnalise, [])[nome];
   // Começa no primeiro ano em que o cultivo teve algum movimento.
   const inicio = serieTodos.findIndex((a) => a.receita || a.custeio || a.investimento || a.capital);
   const serie = inicio < 0 ? [] : serieTodos.slice(inicio);
@@ -108,8 +112,8 @@ export async function ResultadoCultivo({ slug }: { slug: SlugProducao }) {
   const investidoAteHoje = (r?.investimentoAcumulado ?? 0) + (corrente?.investimento ?? 0);
   const capitalAgora = mercado || (corrente ?? completos.at(-1))?.capital || 0;
   // Investido pelos sócios: aportes − retiradas na conta Capital Sócio desde o 1º ano de movimento (sem depreciação).
-  const aportadoSocios = -partidas.filter((p) => p.categoria === "PL Capital Sócio" && Number(p.data.slice(0, 4)) > anos[0]).reduce((s, p) => s + p.valorCentavos, 0);
-  const recentes = completos.slice(-3);
+  const aportadoSocios = -partidas.filter((p) => p.categoria === "PL Capital Sócio" && !/implanta/i.test(p.conta ?? "")).reduce((s, p) => s + p.valorCentavos, 0);
+  const recentes = completos.filter((a) => a.receita || a.custeio).slice(-3);
   const retornoAgora = capitalAgora > 0 && recentes.length ? recentes.reduce((s, a) => s + a.resultado, 0) / recentes.length / capitalAgora : null;
   const semBaseTir = r !== null && r.tir === null && r.investimentoAcumulado <= 0 && !mercado;
   // Comparação com o CDI: o dinheiro que o cultivo consumiu (ou devolveu) em cada ano, aplicado no CDI até o fim do último ano fechado.
@@ -117,7 +121,11 @@ export async function ResultadoCultivo({ slug }: { slug: SlugProducao }) {
   const cultivoNoCdi = r?.tir !== null && r ? valorNoCdi(completos.map((a) => ({ ano: a.ano, valor: -a.caixa })), cdi, fimCultivo) : null;
   const cdiCultivo = completos.length ? cdiMedioAnual(cdi, completos[0].ano, fimCultivo) : null;
   // Indicadores de gestão (anos fechados).
-  const ind = r ? indicadoresCultivo(completos, r.capitalHoje) : null;
+  // Anos sem nenhum lançamento do cultivo (buracos do histórico) ficam fora das contagens e médias.
+  const comDados = completos.filter((a) => a.receita || a.custeio);
+  const ind = r && comDados.length ? indicadoresCultivo(comDados, r.capitalHoje) : null;
+  const balancete = resultadoNegocio(partidas, anos.filter((a) => partidas.some((p) => p.data.startsWith(`${a}-`))), NEGOCIO[slug], visao, anoAtual, Number(hoje.slice(5, 7)));
+  const custoAcumulado = comDados.reduce((s, a) => s + a.custeio, 0);
   // Múltiplo só com capital de verdade (investimento lançado ou valor de mercado), como a TIR.
   const multiplo = ind && !semBaseTir ? ind.multiplo : null;
   const ultimo = completos.at(-1)?.ano ?? null;
@@ -189,6 +197,29 @@ export async function ResultadoCultivo({ slug }: { slug: SlugProducao }) {
             </Cartao>
           )}
 
+          <Cartao className="mb-6 overflow-x-auto p-5">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold text-stone-800">Resultado conta a conta — balancete</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <Abas
+                  atual={visao}
+                  opcoes={[
+                    { valor: "total", rotulo: "Total do ano", href: `/cultivos/${slug}` },
+                    { valor: "media", rotulo: "Média por mês", href: `/cultivos/${slug}?visao=media` },
+                  ]}
+                />
+                <BotaoExportar href={`/api/exportar/balancete?aba=resultados&negocio=${NEGOCIO[slug]}${visao === "media" ? "&visao=media" : ""}`} />
+              </div>
+            </div>
+            <p className="mb-3 text-xs text-stone-500">{balancete.subtitulo} Mesmas linhas da planilha do Antonio.</p>
+            <TabelaRelatorio r={balancete} larguraMinima="56rem" />
+            {balancete.notas?.map((n) => (
+              <p key={n} className="mt-2 text-xs text-stone-500">
+                {n}
+              </p>
+            ))}
+          </Cartao>
+
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Rentabilidade · {periodo}</h2>
           <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Numero
@@ -198,22 +229,22 @@ export async function ResultadoCultivo({ slug }: { slug: SlugProducao }) {
               nota={r ? `margem líquida de ${taxa(r.margemMedia)} sobre R$ ${reaisCurto(r.receitaAcumulada)} de receita` : undefined}
             />
             <Numero
-              rotulo="Margem direta"
-              valor={taxa(ind?.margemDiretaMedia ?? null)}
-              sinal={ind?.margemDiretaMedia}
-              nota={r ? `R$ ${reaisCurto(r.margemDiretaAcumulada)}: receita − custo direto − depreciação, antes das despesas comuns` : undefined}
+              rotulo="Custo sobre a receita"
+              valor={r && r.receitaAcumulada > 0 ? taxa(custoAcumulado / r.receitaAcumulada) : "—"}
+              sinal={r && r.receitaAcumulada > 0 ? 1 - custoAcumulado / r.receitaAcumulada : null}
+              nota={`custo do ${nome === "Pecuária" ? "gado" : nome.toLowerCase()} acumulado: R$ ${reaisCurto(custoAcumulado)}`}
             />
             <Numero
-              rotulo="EBITDA acumulado"
-              valor={ind ? `R$ ${reaisCurto(ind.ebitdaAcumulado)}` : "—"}
-              sinal={ind?.ebitdaAcumulado}
-              nota={ind ? `margem EBITDA de ${taxa(ind.margemEbitda)}: o caixa que a operação gera antes de juros e depreciação` : undefined}
-            />
-            <Numero
-              rotulo="EBITDA médio (últimos 3 anos)"
-              valor={ind ? `R$ ${reaisCurto(ind.ebitdaMedio3)}` : "—"}
-              sinal={ind?.ebitdaMedio3}
+              rotulo="Resultado médio (últimos 3 anos)"
+              valor={recentes.length ? `R$ ${reaisCurto(recentes.reduce((s, a) => s + a.resultado, 0) / recentes.length)}` : "—"}
+              sinal={recentes.reduce((s, a) => s + a.resultado, 0)}
               nota={`média de ${recentes.map((a) => a.ano).join(", ")}`}
+            />
+            <Numero
+              rotulo="Resultado médio por mês"
+              valor={recentes.length ? `R$ ${reaisCurto(recentes.reduce((s, a) => s + a.resultado, 0) / recentes.length / 12)}` : "—"}
+              sinal={recentes.reduce((s, a) => s + a.resultado, 0)}
+              nota="nos últimos 3 anos com lançamentos"
             />
           </div>
 
@@ -389,19 +420,16 @@ export async function ResultadoCultivo({ slug }: { slug: SlugProducao }) {
           )}
           <Cartao className="mb-6 overflow-x-auto p-5">
             <h2 className="mb-3 font-semibold text-stone-800">Ano a ano</h2>
-            <table className="w-full min-w-[68rem] text-sm">
+            <table className="w-full min-w-[48rem] text-sm">
               <thead className="text-xs text-stone-500">
                 <tr className="border-b border-stone-200">
                   <th className="py-2 text-left font-medium">Ano</th>
                   <th className="py-2 text-right font-medium">Receita</th>
-                  <th className="py-2 text-right font-medium">Custo direto</th>
-                  <th className="py-2 text-right font-medium">Margem direta</th>
-                  <th className="py-2 text-right font-medium">Margem direta %</th>
-                  <th className="py-2 text-right font-medium">EBITDA</th>
+                  <th className="py-2 text-right font-medium">Custo</th>
                   <th className="py-2 text-right font-medium">Resultado</th>
-                  <th className="py-2 text-right font-medium">Margem líquida %</th>
+                  <th className="py-2 text-right font-medium">Margem %</th>
                   <th className="py-2 text-right font-medium">Investido</th>
-                  <th className="py-2 text-right font-medium">{mercado ? "Bens 31/12 (após depreciação)" : "Capital 31/12"}</th>
+                  <th className="py-2 text-right font-medium">{mercado ? "Bens 31/12 (valor contábil)" : "Capital 31/12"}</th>
                   <th className="py-2 text-right font-medium">{mercado ? `Retorno s/ R$ ${reaisCurto(mercado)}` : "Retorno s/ capital"}</th>
                 </tr>
               </thead>
@@ -417,9 +445,6 @@ export async function ResultadoCultivo({ slug }: { slug: SlugProducao }) {
                       </td>
                       <td className="num py-1.5">{reaisCurto(a.receita)}</td>
                       <td className="num py-1.5">{reaisCurto(a.custeio)}</td>
-                      <td className={`num py-1.5 ${a.margemDireta < 0 ? "neg" : ""}`}>{reaisCurto(a.margemDireta)}</td>
-                      <td className="num py-1.5">{a.receita > 0 ? percentual(a.margemDireta, a.receita) : "—"}</td>
-                      <td className={`num py-1.5 ${a.ebitda < 0 ? "neg" : ""}`}>{reaisCurto(a.ebitda)}</td>
                       <td className={`num py-1.5 font-medium ${a.resultado < 0 ? "neg" : ""}`}>{reaisCurto(a.resultado)}</td>
                       <td className="num py-1.5">{a.receita > 0 ? percentual(a.resultado, a.receita) : "—"}</td>
                       <td className="num py-1.5">{a.investimento ? reaisCurto(a.investimento) : ""}</td>
@@ -449,8 +474,9 @@ export async function ResultadoCultivo({ slug }: { slug: SlugProducao }) {
           <Cartao className="p-5 text-sm">
             <h2 className="mb-2 font-semibold text-stone-800">Como ler e o que ainda limita esta análise</h2>
             <ul className="list-disc space-y-1 pl-5 text-stone-700">
-              <li>Despesas administrativas e financeiras são divididas entre os cultivos pela receita de cada um. O custeio sem cultivo vai para o café, exceto a ração dos peixes e o milho, que ficam fora dos cultivos (despesa do sítio, só no Sítio todo e na DRE).</li>
-              <li>EBITDA = resultado + depreciação + juros: o caixa que a operação gera antes de pagar juros e repor máquinas.</li>
+              <li>Método do balancete do Antonio: resultado = receitas do cultivo − custo do cultivo, conta a conta. Despesas administrativas, juros e outras receitas não são divididos entre os cultivos: ficam no Sítio todo. Não há depreciação gerencial.</li>
+              <li>O custeio sem cultivo vai para o café, exceto a ração dos peixes e o milho, que ficam fora dos cultivos (despesas do sítio).</li>
+              <li>O histórico antes de 2015 está incompleto: faltam 2010, 2011, 2013 e 2014. Esses anos aparecem zerados e ficam fora das médias.</li>
               {!area && (
                 <li>
                   Sem área cadastrada: falta o resultado por hectare. Cadastre em{" "}

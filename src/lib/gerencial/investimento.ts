@@ -37,10 +37,13 @@ export const CUSTEIO_COMO_INVESTIMENTO: { conta: string; ano: number; cultivo: A
 export const DESTINO_CUSTEIO_GERAL: AtividadeRateio = "Café";
 
 /**
- * Despesas administrativas e financeiras: divididas pela receita de cada
- * cultivo (decisão do Rodrigo em 02/11/2026: sem seletor de critério na tela).
+ * Método do balancete do Antonio (decisão do Rodrigo em 25/12/2026, no lugar do
+ * rateio pela receita de 02/11/2026): o resultado de cada cultivo é a receita
+ * menos o custo do cultivo, conta a conta. Despesas administrativas, juros e
+ * outras receitas não são divididos entre os cultivos: ficam só no Sítio todo.
+ * Sem depreciação gerencial (a tela não passa taxas).
  */
-export const CRITERIO_ANALISE: Criterio = "receita";
+export const CRITERIO_ANALISE: Criterio | "nenhum" = "nenhum";
 
 /**
  * Custeio que fica fora de todos os cultivos: despesa do sítio, que só aparece
@@ -93,7 +96,7 @@ export function serieInvestimento(
   partidas: PartidaContabil[],
   anos: number[],
   taxas: TaxaImobilizado[],
-  criterio: Criterio = CRITERIO_ANALISE,
+  criterio: Criterio | "nenhum" = CRITERIO_ANALISE,
   manual: Por = zeros(),
 ): Record<AtividadeRateio, AnoCultivo[]> {
   // Camadas de cada bem por conta e por cultivo dono (a linha pode ter sido marcada com um cultivo diferente do da conta).
@@ -123,8 +126,8 @@ export function serieInvestimento(
     const r = resultadoPorAtividade(
       operacionais,
       ano,
-      criterio,
-      manual,
+      criterio === "nenhum" ? "manual" : criterio,
+      criterio === "nenhum" ? zeros() : manual, // percentuais zerados = nada é rateado
       ATIVIDADES_RATEIO.map((a) => ({ atividade: a as Atividade, valor: depreciacao[a] })),
     );
     const investimento = zeros();

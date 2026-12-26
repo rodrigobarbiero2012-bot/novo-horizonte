@@ -4,12 +4,13 @@ import { TabelaRelatorio } from "@/components/relatorios/TabelaRelatorio";
 import { Abas, BotaoExportar, Cabecalho, Cartao } from "@/components/ui";
 import { anosComMovimento, partidasDoRazao } from "@/lib/consultas";
 import { hojeSP } from "@/lib/hoje";
-import { balanceteAnual, balanceteMensal, ehNegocio, NEGOCIOS, resultadoNegocio, type Negocio } from "@/lib/relatorios/balancete";
+import { balanceteAnual, balanceteMensal } from "@/lib/relatorios/balancete";
 import { exigirUsuario } from "@/lib/usuario";
 
-export const metadata: Metadata = { title: "Balancete e resultados" };
+export const metadata: Metadata = { title: "Balancete" };
 
-const ABAS = { resultados: "Resultados por negócio", mensal: "Balancete mensal", anual: "Balancete anual" } as const;
+// Os resultados por negócio moraram aqui até 25/12/2026; agora ficam em Cultivos (café, maracujá, gado) e no Sítio todo.
+const ABAS = { mensal: "Balancete mensal", anual: "Balancete anual" } as const;
 type Aba = keyof typeof ABAS;
 
 /** Endereço da tela com os filtros (os valores padrão ficam fora da URL). */
@@ -21,57 +22,33 @@ function endereco(q: Record<string, string | number | undefined>) {
 async function Conteudo({ searchParams }: PageProps<"/balancete">) {
   await exigirUsuario();
   const busca = await searchParams;
-  const aba: Aba = typeof busca.aba === "string" && busca.aba in ABAS ? (busca.aba as Aba) : "resultados";
-  const negocio: Negocio = ehNegocio(busca.negocio) ? busca.negocio : "cafe";
-  const visao = busca.visao === "media" ? "media" : "total";
+  const aba: Aba = busca.aba === "anual" ? "anual" : "mensal";
   const modo = busca.modo === "saldo" ? "saldo" : "movimento";
-  const hoje = hojeSP();
-  const anoAtual = Number(hoje.slice(0, 4));
-  const mesAtual = Number(hoje.slice(5, 7));
+  const anoAtual = Number(hojeSP().slice(0, 4));
 
   const [partidas, todosAnos] = await Promise.all([partidasDoRazao(), anosComMovimento()]);
   // Anos com algum lançamento (o histórico desde 2007 tem buracos: 2010, 2011, 2013 e 2014 ainda não chegaram).
   const comMovimento = new Set(partidas.map((p) => Number(p.data.slice(0, 4))));
-  const anosResultado = todosAnos.filter((a) => comMovimento.has(a));
+  const anosComLancamento = todosAnos.filter((a) => comMovimento.has(a));
   const anoPedido = Number(busca.ano);
-  const ano = anosResultado.includes(anoPedido) ? anoPedido : anoAtual;
+  const ano = anosComLancamento.includes(anoPedido) ? anoPedido : anoAtual;
 
-  const relatorio =
-    aba === "resultados"
-      ? resultadoNegocio(partidas, anosResultado, negocio, visao, anoAtual, mesAtual)
-      : aba === "mensal"
-        ? balanceteMensal(partidas, ano)
-        : balanceteAnual(partidas, todosAnos, modo);
-  const filtros = { aba: aba === "resultados" ? undefined : aba, negocio: aba === "resultados" && negocio !== "cafe" ? negocio : undefined, visao: aba === "resultados" && visao === "media" ? "media" : undefined, ano: aba === "mensal" && ano !== anoAtual ? ano : undefined, modo: aba === "anual" && modo === "saldo" ? "saldo" : undefined };
-  const exportar = `/api/exportar/balancete${endereco(filtros).replace("/balancete", "")}`;
+  const relatorio = aba === "mensal" ? balanceteMensal(partidas, ano) : balanceteAnual(partidas, todosAnos, modo);
+  const filtros = { aba: aba === "anual" ? "anual" : undefined, ano: aba === "mensal" && ano !== anoAtual ? ano : undefined, modo: aba === "anual" && modo === "saldo" ? "saldo" : undefined };
 
   return (
     <>
       <Cabecalho
-        titulo="Balancete e resultados"
-        subtitulo="Os números como o Antonio analisa na planilha: o resultado de cada negócio (café, maracujá, gado e o sítio todo) e o balancete por conta, mês a mês e ano a ano, nos mesmos grupos."
+        titulo="Balancete"
+        subtitulo="Saldos e movimentos de cada conta, mês a mês e ano a ano, nos mesmos grupos da planilha do Antonio. O resultado de cada negócio está em Cultivos (café, maracujá, gado) e no Sítio todo."
       >
-        <BotaoExportar href={exportar} />
+        <BotaoExportar href={`/api/exportar/balancete${endereco(filtros).replace("/balancete", "")}`} />
       </Cabecalho>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Abas atual={aba} opcoes={Object.entries(ABAS).map(([valor, rotulo]) => ({ valor, rotulo, href: endereco({ aba: valor === "resultados" ? undefined : valor }) }))} />
-      </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        {aba === "resultados" && (
-          <>
-            <Abas atual={negocio} opcoes={Object.entries(NEGOCIOS).map(([valor, rotulo]) => ({ valor, rotulo, href: endereco({ ...filtros, negocio: valor === "cafe" ? undefined : valor }) }))} />
-            <Abas
-              atual={visao}
-              opcoes={[
-                { valor: "total", rotulo: "Total do ano", href: endereco({ ...filtros, visao: undefined }) },
-                { valor: "media", rotulo: "Média por mês", href: endereco({ ...filtros, visao: "media" }) },
-              ]}
-            />
-          </>
-        )}
+        <Abas atual={aba} opcoes={Object.entries(ABAS).map(([valor, rotulo]) => ({ valor, rotulo, href: endereco({ aba: valor === "anual" ? "anual" : undefined }) }))} />
         {aba === "mensal" && (
-          <Abas atual={String(ano)} opcoes={[...anosResultado].reverse().slice(0, 6).map((a) => ({ valor: String(a), rotulo: String(a), href: endereco({ ...filtros, ano: a === anoAtual ? undefined : a }) }))} />
+          <Abas atual={String(ano)} opcoes={[...anosComLancamento].reverse().map((a) => ({ valor: String(a), rotulo: String(a), href: endereco({ ...filtros, ano: a === anoAtual ? undefined : a }) }))} />
         )}
         {aba === "anual" && (
           <Abas
@@ -88,11 +65,6 @@ async function Conteudo({ searchParams }: PageProps<"/balancete">) {
       <Cartao className="overflow-x-auto">
         <TabelaRelatorio r={relatorio} larguraMinima={aba === "mensal" ? "90rem" : "56rem"} />
       </Cartao>
-      {relatorio.notas?.map((n) => (
-        <p key={n} className="mt-3 text-xs text-stone-500">
-          {n}
-        </p>
-      ))}
     </>
   );
 }

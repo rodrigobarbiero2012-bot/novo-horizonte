@@ -32,7 +32,7 @@ const ITENS: Item[] = [
   {
     grupo: "Contabilidade",
     itens: [
-      { href: "/balancete", rotulo: "Balancete e resultados" },
+      { href: "/balancete", rotulo: "Balancete" },
       { href: "/dre", rotulo: "DRE" },
       { href: "/balanco", rotulo: "Balanço" },
       { href: "/fluxo-caixa", rotulo: "Fluxo de caixa" },
